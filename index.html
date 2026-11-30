@@ -294,7 +294,7 @@ header{flex-wrap:nowrap!important}header h1{font-size:clamp(17px,5.4vw,22px)!imp
   <div id="opps"></div>
   <section class="zone" id="pileZone">
     <p class="zh pzh"><b>Deck &amp; discard pile</b><button class="info" id="bInfo" aria-label="How the discard pile works" aria-expanded="false">i</button></p>
-    <p class="tip" id="pileTip" hidden>Drag or flick a card from your hand onto the pile to discard it. You can also flick selected cards to Your sequences, or flick a card onto one of your sequences to add it. To take from the pile, double-tap a card or drag it down into your hand — you take that card and every card after it.</p>
+    <p class="tip" id="pileTip" hidden>Drag or flick a card from your hand onto the pile to discard it. You can also drag a pile card straight onto one of your sequences, or onto Your sequences with the hand cards that go with it selected. You can also flick selected cards to Your sequences, or flick a card onto one of your sequences to add it. To take from the pile, double-tap a card or drag it down into your hand — you take that card and every card after it.</p>
     <div class="mid">
       <div class="deck"><button class="back" id="deck" aria-label="Draw from deck"></button></div>
       <div class="pilewrap"><div class="pile" id="pile"></div></div>
@@ -632,7 +632,7 @@ function render(){
   else if(T.phase==='draw')s='Your turn: draw a card from the deck or the pile.';
   else if(T.must)s='Lay down any sequences, then throw a card.';
   else s='Lay down sequences, then throw a card or tap End turn.';
-  if(T&&T.forbid!==null&&T.phase==='play'&&cur().human)sub='You can’t discard the single card you just took.';
+  if(T&&T.forbid!==null&&T.phase==='play'&&cur().human&&cur().hand.some(c=>c.id===T.forbid))sub='You can’t discard the single card you just took.';
   if(log.length)sub=(sub?sub+' · ':'')+log.slice(-2).join(' · ');
   $('status').innerHTML=`${s}${sub?`<small>${sub}</small>`:''}`;
   {const tb=$('turnBar');if(tb){tb.hidden=!!G.done;if(!G.done){const mt=cur().human;tb.className='turnbar '+(mt?'me':'them');
@@ -1125,6 +1125,10 @@ window.addEventListener('pointermove',e=>{
     drag.overZone=!mel&&!!el&&meldZone.contains(el);meldZone.classList.toggle('drop',drag.overZone);
     document.querySelectorAll('#myMelds .meld').forEach(x=>x.classList.toggle('drop',x===mel));
     if(drag.overPile||mel||drag.overZone)return}
+  if(drag.src==='pile'){const mel=el&&el.closest('#myMelds .meld');drag.overMeld=mel?+mel.dataset.m:null;
+    drag.overZone=!mel&&!!el&&meldZone.contains(el);meldZone.classList.toggle('drop',drag.overZone);
+    document.querySelectorAll('#myMelds .meld').forEach(x=>x.classList.toggle('drop',x===mel));
+    if(mel||drag.overZone){if(m&&m.isConnected)m.remove();return}}
   const t=el&&el.closest('#hand .card:not(.ph)');
   if(t&&t!==m){const r=t.getBoundingClientRect(),nx=t.nextElementSibling,vr=nx&&nx!==m&&Math.abs(nx.getBoundingClientRect().top-r.top)<5?Math.min(r.right,nx.getBoundingClientRect().left):r.right,before=e.clientX<(r.left+vr)/2;
     if(before&&m.nextSibling!==t)handEl.insertBefore(m,t);
@@ -1176,6 +1180,19 @@ function endDrag(e){
     if(d.overMeld!=null){const c=me().hand.find(x=>x.id===d.id);render();if(!c||!myTurn())return;
       const cs=sel.has(c.id)?selCards():[c];sel.clear();addTo(d.overMeld,cs);return}}
   else{
+    meldZone.classList.remove('drop');document.querySelectorAll('#myMelds .meld.drop').forEach(x=>x.classList.remove('drop'));
+    if((d.overMeld!=null||d.overZone)&&myTurn()&&T.phase==='draw'){
+      const c=G.pile[d.i],k=G.pile.length-d.i,hs=selCards(),cs=[c,...hs];
+      const bail=msg=>{d.mv.remove();pileFrom=null;render();flash(msg)};
+      if(me().hand.length+k-cs.length<1)return bail('You need to keep one card to throw on the discard pile.');
+      if(d.overMeld!=null){if(!extendMeld(me().melds[d.overMeld],cs))return bail(`${cname(c)} doesn’t fit that sequence.`)}
+      else{if(cs.length<3)return bail(`Tap the cards in your hand that go with ${cname(c)} first, then drag it to Your sequences.`);
+        if(!layout(cs))return bail('That’s not a valid sequence — same suit in order, or the same number.')}
+      const t=take(me(),k);d.mv.remove();pileFrom=null;say(`You took ${t.map(cname).join(' ')}`);
+      const ids=new Set(cs.map(x=>x.id)),mine=me().hand.filter(x=>ids.has(x.id));
+      if(d.overMeld!=null){sel.clear();return addTo(d.overMeld,mine)}
+      sel.clear();mine.forEach(x=>sel.add(x.id));return layDown();
+    }
     if(d.mv.isConnected&&myTurn()&&T.phase==='draw'){
       const t=take(me(),G.pile.length-d.i),order=[];
       for(const x of handEl.children){if(x===d.mv)order.push(...t.map(c=>c.id));else if(x.dataset.id)order.push(+x.dataset.id)}
