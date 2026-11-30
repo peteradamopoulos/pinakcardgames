@@ -282,7 +282,7 @@ header{flex-wrap:nowrap!important}header h1{font-size:clamp(17px,5.4vw,22px)!imp
 .turnbar.them{background:#24384A;color:#D6E2EC;border:1px dashed #5A89AD}
 .turnbar .dots{display:inline-flex;gap:4px}.turnbar .dots i{width:7px;height:7px;border-radius:50%;background:#D6E2EC;animation:tbd 1.2s infinite}.turnbar .dots i:nth-child(2){animation-delay:.2s}.turnbar .dots i:nth-child(3){animation-delay:.4s}
 @keyframes tbp{50%{box-shadow:0 0 0 6px rgba(46,158,91,.15)}}@keyframes tbd{0%,80%,100%{opacity:.25}40%{opacity:1}}
-.stats{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}.stats th,.stats td{padding:6px 4px;text-align:center;border-bottom:1px solid #E1E7EC}.stats tr th:first-child{text-align:left}.stats td small{color:#5b6b78}.stats .sn{color:#9aa7b2}
+.stats{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}.stats th,.stats td{padding:6px 4px;text-align:center;border-bottom:1px solid #E1E7EC}.stats tr th:first-child{text-align:left}.stats td small{color:#5b6b78}.stats .sn{color:#9aa7b2}.stats .pc{font-size:17px;color:#153A58}
 </style>
 </head>
 <body>
@@ -1083,7 +1083,7 @@ $('dlg').addEventListener('click',e=>{
   if(b.hasAttribute('data-fnext')){close();fishRound();return}
   if(b.hasAttribute('data-fnew')){close();fishSetup(CUR);return}
   if(b.hasAttribute('data-menu')){close();showMenu();return}
-  if(b.hasAttribute('data-statreset')){if(b.dataset.sure){try{localStorage.removeItem('cardStats')}catch(e){}const d=b.closest('details');if(d)d.innerHTML='<summary>Your wins by game and level</summary>'+statsHTML();d&&(d.open=true);return}b.dataset.sure=1;b.textContent='Tap again to reset';return}
+  if(b.hasAttribute('data-statreset')){if(b.dataset.sure){try{localStorage.removeItem('cardStats')}catch(e){}const d=b.closest('details');if(d)d.innerHTML='<summary>Your win % by game and level</summary>'+statsHTML();d&&(d.open=true);return}b.dataset.sure=1;b.textContent='Tap again to reset';return}
   if(b.hasAttribute('data-rules'))open($('tRules').innerHTML);
   if(b.hasAttribute('data-online')){onlineDialog();return}
   if(b.hasAttribute('data-nhost')){netHost();return}
@@ -1234,10 +1234,10 @@ $('chatF').addEventListener('submit',e=>{e.preventDefault();const i=$('chatI');n
 function statGet(){try{return JSON.parse(localStorage.getItem('cardStats')||'{}')}catch(e){return{}}}
 function statRec(game,res,lvl){const st=statGet(),l=lvl||S.level||'med',g=st[game]=st[game]||{},r=g[l]=g[l]||{w:0,l:0,t:0};r[res]=(r[res]||0)+1;try{localStorage.setItem('cardStats',JSON.stringify(st))}catch(e){}}
 function statsHTML(){const st=statGet(),cols=[['easy','Easy'],['med','Medium'],['hard','Hard'],['online','Online']],
-  cell=r=>{if(!r)return'<td class="sn">—</td>';const n=r.w+r.l+(r.t||0);return`<td><b>${r.w}</b><small> / ${n}</small><br><small>${n?Math.round(r.w*100/n):0}%</small></td>`};
+  pc=(w,n)=>n?Math.round(w*100/n)+'%':'—',cell=r=>{if(!r)return'<td class="sn">—</td>';const n=r.w+r.l+(r.t||0);return`<td><b class="pc">${pc(r.w,n)}</b><br><small>${r.w} of ${n}</small></td>`};
   const rows=Object.keys(GAMES).map(g=>{const x=st[g]||{};const tot=Object.values(x).reduce((a,r)=>({w:a.w+r.w,n:a.n+r.w+r.l+(r.t||0)}),{w:0,n:0});
-    return`<tr><th>${GAMES[g].name}</th>${cols.map(([k])=>g!=='pinak'&&k==='online'?'<td class="sn">·</td>':cell(x[k])).join('')}<td><b>${tot.w}</b><small> / ${tot.n}</small></td></tr>`}).join('');
-  return`<table class="stats"><tr><th></th>${cols.map(c=>`<th>${c[1]}</th>`).join('')}<th>All</th></tr>${rows}</table><p class="tip">Wins / games finished, and win rate. Counted when a whole game ends.</p><div class="row"><button class="btn alt" data-statreset>Reset stats</button></div>`}
+    return`<tr><th>${GAMES[g].name}</th>${cols.map(([k])=>g!=='pinak'&&k==='online'?'<td class="sn">·</td>':cell(x[k])).join('')}<td>${tot.n?`<b class="pc">${pc(tot.w,tot.n)}</b><br><small>${tot.w} of ${tot.n}</small>`:'<span class="sn">—</span>'}</td></tr>`}).join('');
+  return`<table class="stats"><tr><th></th>${cols.map(c=>`<th>${c[1]}</th>`).join('')}<th>All</th></tr>${rows}</table><p class="tip">Win rate, with wins out of games played underneath. A game counts when someone reaches the winning score.</p><div class="row"><button class="btn alt" data-statreset>Reset stats</button></div>`}
 function openSettings(){
   const sw=(obj,key,cls)=>`<div class="sw ${cls}">${Object.entries(obj).map(([k,v])=>`<button data-k="${key}" data-v="${k}" aria-label="${v[v.length-1]}" aria-pressed="${S[key]===k}" style="background:${cls==='tb'?`radial-gradient(ellipse,${v[0]},${v[2]})`:`repeating-linear-gradient(45deg,${v[0]} 0 4px,${v[1]} 4px 8px)`}"></button>`).join('')}</div>`;
   const rules=$(CUR==='pinak'?'tRules':'tRules'+CUR).innerHTML.replace(/<h2>.*?<\/h2>/,'').replace(/<div class="row">[\s\S]*?<\/div>/,'');
@@ -1255,7 +1255,7 @@ function openSettings(){
     <li><b>Pop-ups:</b> tap or swipe them away.</li>
   </ul></details>
   <h3>Stats</h3>
-  <details class="howto"><summary>Your wins by game and level</summary>${statsHTML()}</details>
+  <details class="howto"><summary>Your win % by game and level</summary>${statsHTML()}</details>
   <h3>Card backs</h3>${sw(BACKS,'back','')}
   <h3>Table colour</h3>${sw(TABLES,'table','tb')}
   <h3>Phone type</h3>
