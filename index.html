@@ -659,7 +659,7 @@ function newRound(){
 function startTurn(){
   if(!G.deck.length&&!G.pile.length)return endRound(null);
   T={phase:'draw',must:false,forbid:null,m0:cur().melds.length};sel.clear();pileFrom=null;render();
-  if(!cur().human){busy=true;render();if(cur().remote){netSend(true);return}setTimeout(aiTurn,800)}else{if(netOn())netSend(true);saveGame();armIdle();if(pendingWarn){toast('Your turn · '+pendingWarn,3200);pendingWarn=null}else toast('Your turn',1300,'turn');const hz=$('handZone');hz.classList.remove('yt');void hz.offsetWidth;hz.classList.add('yt')}
+  if(!cur().human){busy=true;render();if(cur().remote){netSend(true);return}setTimeout(aiTurn,aiPace().think)}else{if(netOn())netSend(true);saveGame();armIdle();if(pendingWarn){toast('Your turn · '+pendingWarn,3200);pendingWarn=null}else toast('Your turn',1300,'turn');const hz=$('handZone');hz.classList.remove('yt');void hz.offsetWidth;hz.classList.add('yt')}
 }
 function nextTurn(){G.turn=(G.turn+1)%G.players.length;startTurn()}
 function take(p,k){snd('slide');const _t=G.pile.slice(G.pile.length-k);markFresh(p,_t);
@@ -834,9 +834,14 @@ function aiTurn(){
     if(!tk.some(c=>pl.down.includes(c)))continue;
     if(!best||pl.score>best.sc)best={k,sc:pl.score};
   }
-  let act;
+  let act;const g0=G,P=aiPace(),alive=()=>G===g0&&!G.done&&cur()===p;
   if(best&&best.sc>base.score+(LV==='hard'?0.1:LV==='easy'?3:0.5)||(!G.deck.length&&G.pile.length)){const k=best?best.k:1;take(p,k);act=`took ${k} from the pile`}
   else{draw(p);act='drew from the deck'}
+  if(P.gap){say(`${p.name} ${act}`);later('slide',0);render();act='';setTimeout(()=>{if(alive())aiLay(p,LV,act)},P.gap)}else aiLay(p,LV,act);
+}
+function aiPace(){const v=S.cpuSpeed||'normal';return v==='fast'?{think:800,gap:0}:v==='slow'?{think:1900,gap:1500}:{think:1300,gap:1000}}
+function aiLay(p,LV,act){
+  const g0=G,P=aiPace(),alive=()=>G===g0&&!G.done&&cur()===p,sep=()=>act?', ':'';
   let pl=plan(p.hand,p.melds);
   if(!pl.rest.length){let best=null; // must keep a card to throw
     for(const c of p.hand){const q=plan(p.hand.filter(x=>x!==c),p.melds);q.rest.push(c);if(c.id!==T.forbid&&(!best||q.score>best.score))best=q}
@@ -849,9 +854,13 @@ function aiTurn(){
   oFresh=new Set([...pl.nm.flat(),...pl.adds.map(a=>a.c)].map(c=>c.id));clearTimeout(aiTurn.h);aiTurn.h=setTimeout(()=>{oFresh.clear();if(!drag&&G)render()},2000);
   const used=[...pl.nm.flat(),...pl.adds.map(a=>a.c)].map(c=>c.id);
   removeCards(p,used);
-  if(laid.length)act+=`, laid down ${laid.map(a=>(layout(a)||[]).map(x=>isW(x.c)?'P':cname(x.c)).join(' ')).join(' & ')}`;
-  if(pl.adds.length)act+=`, added ${pl.adds.length} card${pl.adds.length>1?'s':''}`;
+  if(laid.length)act+=`${sep()}laid down ${laid.map(a=>(layout(a)||[]).map(x=>isW(x.c)?'P':cname(x.c)).join(' ')).join(' & ')}`;
+  if(pl.adds.length)act+=`${sep()}added ${pl.adds.length} card${pl.adds.length>1?'s':''}`;
   if(!p.hand.length){say(`${p.name} ${act}`);busy=false;return endRound(p)}
+  if(P.gap&&(laid.length||pl.adds.length)){say(`${p.name} ${act}`);render();act='';setTimeout(()=>{if(alive())aiDiscard(p,LV,act)},P.gap)}else aiDiscard(p,LV,act);
+}
+function aiDiscard(p,LV,act){
+  const sep=()=>act?', ':'';
   const opp=G.players.filter(q=>q!==p);
   const took=opp.flatMap(q=>q.took||[]);
   const risk=c=>(opp.some(q=>q.melds.some(m=>extendMeld(m,[c])))?(LV==='hard'?6:3):0)+(LV==='hard'?took.filter(x=>x.r===c.r||(x.s===c.s&&Math.abs(x.r-c.r)<=2)).length*2:0);
@@ -859,8 +868,8 @@ function aiTurn(){
   const cand=p.hand.filter(c=>c.id!==T.forbid).sort((a,b)=>score(a)-score(b));
   if(LV==='easy'&&Math.random()<.4){const nw=cand.filter(c=>!isW(c));if(nw.length){const r=nw[Math.floor(Math.random()*nw.length)];cand.splice(cand.indexOf(r),1);cand.unshift(r)}}
   const d=cand[0]||(T.must?p.hand[0]:null);
-  if(d&&(T.must||p.hand.length===1||score(d)<99)){removeCards(p,[d.id]);G.pile.push(d);later('flick',650);act+=`, discarded ${cname(d)}`}
-  say(`${p.name} ${act}`);busy=false;
+  if(d&&(T.must||p.hand.length===1||score(d)<99)){removeCards(p,[d.id]);G.pile.push(d);later('flick',aiPace().gap?0:650);act+=`${sep()}discarded ${cname(d)}`}
+  if(act)say(`${p.name} ${act}`);busy=false;
   if(!p.hand.length)return endRound(p);
   nextTurn();
 }
@@ -1241,6 +1250,7 @@ function openSettings(){
   <h3>Play</h3>
   <div class="srow"><label>Full screen</label><div class="seg" data-k="full">${[['on','On'],['off','Off']].map(([v,t])=>`<button data-v="${v}" aria-pressed="${(S.full||'on')===v}">${t}</button>`).join('')}</div></div>
   <div class="srow"><label>CPU level</label><div class="seg" data-k="level">${[['easy','Easy'],['med','Medium'],['hard','Hard']].map(([v,t])=>`<button data-v="${v}" aria-pressed="${(S.level||'med')===v}">${t}</button>`).join('')}</div></div>
+  <div class="srow"><label>CPU speed</label><div class="seg" data-k="cpuSpeed">${[['slow','Slow'],['normal','Normal'],['fast','Fast']].map(([v,t])=>`<button data-v="${v}" aria-pressed="${(S.cpuSpeed||'normal')===v}">${t}</button>`).join('')}</div></div>
   <div class="srow"><label>Reminder if idle</label><div class="seg" data-k="hintSec">${[['0','Off'],['10','10 s'],['20','20 s'],['30','30 s']].map(([v,t])=>`<button data-v="${v}" aria-pressed="${String(S.hintSec)===v}">${t}</button>`).join('')}</div></div>
   <div class="row"><button class="btn" data-close>Done</button></div></div>`);
 }
@@ -1373,7 +1383,7 @@ function fishDeal(){const nd=1-F.dealer,n={xeri:4,diloti:6,scopa:3,briscola:3}[F
 const fCur=()=>F.players[F.turn];
 function fishStart(){
   fSel=null;fTSel.clear();fishRender();
-  if(!fCur().human){fBusy=true;fishRender();setTimeout(fishAI,900)}
+  if(!fCur().human){fBusy=true;fishRender();setTimeout(fishAI,aiPace().think)}
   else{fBusy=false;saveGame();armIdle();toast('Your turn',1300,'turn');fishRender()}
 }
 // ---- Diloti rules ----
