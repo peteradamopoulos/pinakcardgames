@@ -524,8 +524,8 @@ function musicStop(){if(!MU.on)return;MU.on=false;clearInterval(MU.timer);const 
 
 const BACKS={royal:['#1D2E9E','#4C5EC4','Royal blue'],black:['#141414','#4a4a4a','Black'],navy:['#236192','#5A89AD','Navy'],blue:['#3492B8','#71C8EC','Light blue'],green:['#2E9E6B','#6CC59B','Green'],gold:['#C9862A','#E8A33D','Gold'],purple:['#7B4F9D','#A07CBD','Purple'],red:['#B83A4B','#D1495B','Red']};
 const TABLES={navy:['#1C4E75','#153A58','#102C42','Navy'],deep:['#276D8A','#1B4D62','#0F3343','Deep teal'],ink:['#3C4A57','#1F2A35','#0F1821','Charcoal'],green:['#237A53','#1A5C3F','#103D29','Green']};
-let S={back:'navy',table:'navy',music:false,musVol:.35,tempo:'lively',sound:true,sndVol:.8,hints:true,size:'m',space:'n',fit:true,device:'auto',dealSort:'rankd',hintSec:'10',full:'on',level:'med',itStyle:'img',musStyle:'auto',brScore:'show'};
-try{const o=JSON.parse(localStorage.getItem('pinakSet')||'{}');S={...S,...o};if(o.big&&!o.size)S.size='l';if(!o.napImg){S.itStyle='img';S.napImg=1}if(o.hints===false&&!o.hintSec)S.hintSec='0';
+let S={back:'red',table:'navy',music:false,musVol:.35,tempo:'lively',sound:true,sndVol:.8,hints:true,size:'m',space:'n',fit:true,device:'auto',dealSort:'rankd',hintSec:'10',full:'on',level:'med',itStyle:'img',musStyle:'auto',brScore:'show'};
+try{const o=JSON.parse(localStorage.getItem('pinakSet')||'{}');S={...S,...o};if(o.big&&!o.size)S.size='l';if(!o.napImg){S.itStyle='img';S.napImg=1}if(o.hints===false&&!o.hintSec)S.hintSec='0';if(!o.redBack){S.back='red';S.redBack=1}
   if(localStorage.getItem('pinakSnd')==='0')S.sound=false;if(localStorage.getItem('pinakMus')==='1'&&!('music' in o))S.music=true}catch(e){}
 const saveS=()=>{try{localStorage.setItem('pinakSet',JSON.stringify(S))}catch(e){}};
 function setLayout(){const w=innerWidth,d=S.device,bc=document.body.classList;
