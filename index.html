@@ -283,6 +283,7 @@ header{flex-wrap:nowrap!important}header h1{font-size:clamp(17px,5.4vw,22px)!imp
 .turnbar .dots{display:inline-flex;gap:4px}.turnbar .dots i{width:7px;height:7px;border-radius:50%;background:#D6E2EC;animation:tbd 1.2s infinite}.turnbar .dots i:nth-child(2){animation-delay:.2s}.turnbar .dots i:nth-child(3){animation-delay:.4s}
 @keyframes tbp{50%{box-shadow:0 0 0 6px rgba(46,158,91,.15)}}@keyframes tbd{0%,80%,100%{opacity:.25}40%{opacity:1}}
 .stats{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}.stats th,.stats td{padding:6px 4px;text-align:center;border-bottom:1px solid #E1E7EC}.stats tr th:first-child{text-align:left}.stats td small{color:#5b6b78}.stats .sn{color:#9aa7b2}.stats .pc{font-size:17px;color:#153A58}
+.galt{white-space:nowrap;font:inherit;font-size:13px;font-weight:700;color:#fff;background:var(--n7);border:1px solid var(--n5);border-radius:8px;min-height:32px;padding:0 9px;margin-right:6px}.galt[hidden]{display:none}
 </style>
 </head>
 <body>
@@ -305,7 +306,7 @@ header{flex-wrap:nowrap!important}header h1{font-size:clamp(17px,5.4vw,22px)!imp
   </div>
   <div class="col" id="colR">
   <div class="turnbar" id="turnBar" hidden></div>
-  <section class="zone" id="handZone"><p class="zh hzh"><span>Your hand <small id="handPts"></small></span><select class="sortsel" id="bSort" aria-label="Sort your hand"><option value="suit">Sort: Suit, low–high</option><option value="high">Sort: Suit, high–low</option><option value="rankd">Sort: Rank, high–low</option><option value="ranku">Sort: Rank, low–high</option><option value="group">Sort: Group melds</option><option value="wild">Sort: Pinaks first</option><option value="custom" disabled>My order</option></select></p><div class="hand" id="hand"></div></section>
+  <section class="zone" id="handZone"><p class="zh hzh"><span>Your hand <small id="handPts"></small></span><button class="galt" id="bAlt" hidden title="Try another way of grouping">↻</button><select class="sortsel" id="bSort" aria-label="Sort your hand"><option value="suit">Sort: Suit, low–high</option><option value="high">Sort: Suit, high–low</option><option value="rankd">Sort: Rank, high–low</option><option value="ranku">Sort: Rank, low–high</option><option value="group">Sort: Group melds</option><option value="wild">Sort: Pinaks first</option><option value="custom" disabled>My order</option></select></p><div class="hand" id="hand"></div></section>
   <div class="acts">
     <button class="btn pri" id="bTake" hidden></button>
     <button class="btn pri" id="bLay">Lay down</button>
@@ -615,6 +616,7 @@ function render(){
   $('myMelds').innerHTML=p.melds.length?p.melds.map((m,i)=>meldHTML(m,i,canAdd)).join(''):'<span class="empty">Select 3+ cards and drag them here</span>';
   $('myPts').textContent=`(${p.melds.length} laid · ${pts(p.melds.flatMap(m=>m.cards))} pts)`;
   const si=c=>SUITS.indexOf(c.s),SORTS={suit:(a,b)=>(isW(a)-isW(b))||si(a)-si(b)||a.r-b.r,high:(a,b)=>(isW(a)-isW(b))||si(a)-si(b)||b.r-a.r,rankd:(a,b)=>b.r-a.r||si(a)-si(b),ranku:(a,b)=>(isW(a)-isW(b))||a.r-b.r||si(a)-si(b),wild:(a,b)=>(isW(b)-isW(a))||si(a)-si(b)||a.r-b.r};
+  {const ba=$('bAlt'),n=sortMode==='group'?groupOptions(p.hand).length:0;ba.hidden=n<2;if(n>1)ba.textContent=`↻ ${gAlt%n+1}/${n}`}
   let gStart=new Set(),gKind={};if(sortMode==='group'){const gs=groupOrder(p.hand);p.hand=gs.flat();gs.slice(1).forEach(g=>gStart.add(g[0].id));gs.forEach(g=>g.forEach(c=>gKind[c.id]=g.kind))}
   else if(SORTS[sortMode])p.hand.sort(SORTS[sortMode]);
   $('bSort').value=sortMode;
@@ -816,9 +818,38 @@ function plan(hand,melds){
   const down=hand.filter(c=>!rest.includes(c));
   return{nm,adds,rest,score:pts(down)-pts(rest),down};
 }
+// Alternative ways to group the hand into sequences (for the Group melds sort)
+let gAlt=0,gCache={sig:'',opts:[]};
+function groupOptions(hand){
+  const sig=hand.map(c=>c.id).sort((a,b)=>a-b).join(',');if(gCache.sig===sig)return gCache.opts;
+  const nat=hand.filter(c=>!isW(c)),wl=hand.filter(isW),cands=[],seen=new Set(),add=arr=>{const k=arr.map(c=>c.id).sort((a,b)=>a-b).join('.');if(seen.has(k))return;if(layout(arr)){seen.add(k);cands.push(arr)}};
+  const combos=(a,k,st=0,cur=[],out=[])=>{if(cur.length===k){out.push([...cur]);return out}for(let i=st;i<a.length;i++){cur.push(a[i]);combos(a,k,i+1,cur,out);cur.pop()}return out};
+  for(let r=3;r<=14;r++){const g=nat.filter(c=>c.r===r);
+    for(let k=3;k<=Math.min(4,g.length);k++)combos(g,k).forEach(add);
+    if(g.length>=2)for(const w of wl.slice(0,1))for(let k=2;k<=Math.min(3,g.length);k++)combos(g,k).forEach(x=>add([...x,w]))}
+  for(const st of SUITS){const n=nat.filter(c=>c.s===st).sort((a,b)=>a.r-b.r);
+    for(let i=0;i<n.length;i++)for(let j=i+1;j<n.length;j++){const seg=n.slice(i,j+1);let gaps=0,ok=true;
+      for(let x=1;x<seg.length;x++){const d=seg[x].r-seg[x-1].r;if(d===1)continue;if(d===2)gaps++;else{ok=false;break}}
+      if(!ok)break;if(gaps===0&&seg.length>=3)add(seg);
+      if(gaps<=1&&wl.length&&seg.length+gaps>=3)add([...seg,...(gaps?wl.slice(0,1):[])]);
+      if(gaps===0&&seg.length===2&&wl.length)add([...seg,wl[0]])}}
+  const score=ms=>{const cs=ms.flat();return cs.length*10+cs.reduce((a,c)=>a+(c.r>=8?2:1),0)};
+  const res=[],keys=new Set();let nodes=0;
+  const dfs=(i,used,ms)=>{if(++nodes>40000)return;let ext=false;
+    for(let k=i;k<cands.length;k++){const c=cands[k];if(c.some(x=>used.has(x.id)))continue;ext=true;c.forEach(x=>used.add(x.id));ms.push(c);dfs(k+1,used,ms);ms.pop();c.forEach(x=>used.delete(x.id))}
+    if(!ext||i>=cands.length){if(!ms.length||cands.some(c=>!c.some(x=>used.has(x.id))))return;const key=ms.map(m=>m.filter(c=>!isW(c)).map(c=>c.id).sort((a,b)=>a-b).join('.')).sort().join('|');if(keys.has(key))return;keys.add(key);res.push({ms:ms.map(m=>[...m]),sc:score(ms)})}};
+  dfs(0,new Set(),[]);
+  res.sort((a,b)=>b.sc-a.sc);
+  // keep only maximal groupings (no smaller subset of another)
+  const opts=[];for(const r of res){if(opts.length>=8)break;opts.push(r.ms)}
+  const base=plan(hand,[]).nm;if(base.length){const bk=base.map(m=>m.filter(c=>!isW(c)).map(c=>c.id).sort((a,b)=>a-b).join('.')).sort().join('|');
+    const ix=opts.findIndex(o=>o.map(m=>m.filter(c=>!isW(c)).map(c=>c.id).sort((a,b)=>a-b).join('.')).sort().join('|')===bk);if(ix>0)opts.splice(ix,1);if(ix!==0)opts.unshift(base)}
+  gCache={sig,opts};return opts;
+}
 function groupOrder(hand){
-  const pl=plan(hand,[]),used=new Set(),groups=[],take=(g,k='')=>{if(g.length){g.kind=k;groups.push(g);g.forEach(c=>used.add(c.id))}};
-  for(const m of pl.nm)take((layout(m)||m.map(c=>({c}))).map(x=>x.c),'gm');
+  const opts=groupOptions(hand),pick=opts.length?opts[gAlt%opts.length]:[];
+  const used=new Set(),groups=[],take=(g,k='')=>{if(g.length){g.kind=k;groups.push(g);g.forEach(c=>used.add(c.id))}};
+  for(const m of pick)take((layout(m)||m.map(c=>({c}))).map(x=>x.c),'gm');
   const free=()=>hand.filter(c=>!used.has(c.id)&&!isW(c));
   for(let r=14;r>=3;r--){const g=free().filter(c=>c.r===r);if(g.length>=2)take(g,'gp')}
   for(const st of SUITS){const n=free().filter(c=>c.s===st).sort((a,b)=>a.r-b.r);let cu=[];
@@ -1223,7 +1254,8 @@ $('bEnd').addEventListener('click',()=>{if(myTurn()&&T.phase==='play'&&!T.must)n
 $('bClr').addEventListener('click',()=>{sel.clear();pileFrom=null;render()});
 $('bRules').addEventListener('click',()=>open($(CUR==='pinak'?'tRules':'tRules'+CUR).innerHTML));
 $('bGames').addEventListener('click',()=>showMenu());
-$('bSort').addEventListener('change',e=>{sortMode=e.target.value;render()});
+$('bSort').addEventListener('change',e=>{sortMode=e.target.value;gAlt=0;render()});
+$('bAlt').addEventListener('click',()=>{if(sortMode!=='group')return;gAlt++;snd('flick');render();const n=groupOptions(me().hand).length;toast(n>1?`Grouping ${gAlt%n+1} of ${n}`:'Only one way to group these',1200)});
 $('bNew').addEventListener('click',()=>CUR==='pinak'?(netOn()?onlineDialog():setup()):fishSetup(CUR));
 $('bChat').addEventListener('click',()=>netChatOpen(!$('chat').classList.contains('on')));
 $('chatX').addEventListener('click',()=>netChatOpen(false));
