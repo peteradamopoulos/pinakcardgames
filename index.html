@@ -423,7 +423,7 @@ safe-buffer/index.js:
     <li>Drag cards in your hand to put them in any order you like. Tap a card to select it.</li>
     <li>You must draw (from the deck or the pile) before you can lay anything down.</li>
     <li>You win the round by throwing your last card onto the discard pile. You can’t go out by laying down all your cards, so always keep one to throw.</li>
-    <li><b>Scoring:</b> 3–7 are ½ point, 8–K are 1, Aces are 1½ and Pinaks are 2. Laid-down cards count for you, cards in your hand count against you, and the winner gets +10. If you go out and no one else has laid anything down, your score is doubled, then +10, and everyone else scores minus their hand, minus another 10. If you go out in one turn, laying everything down at once with nothing laid before, your score is also doubled, then +10. A round score ending in .5 rounds away from zero (7.5 → 8, −3.5 → −4). First to the target (151) wins.</li>
+    <li><b>Scoring:</b> 3–7 are ½ point, 8–K are 1, Aces are 1½ and Pinaks are 2. Laid-down cards count for you, cards in your hand count against you, and the winner gets +10. If you go out and no one else has laid anything down, your score is doubled, then +10, and everyone else scores minus their hand, minus another 10. If you go out in one turn, laying everything down at once with nothing laid before, your score is also doubled, then +10. If the deck runs out, the round ends after that turn: everyone scores their laid-down cards minus their hand, with no bonuses. A round score ending in .5 rounds away from zero (7.5 → 8, −3.5 → −4). First to the target (151) wins.</li>
   </ul>
   <div class="row"><button class="btn" data-close>Got it</button></div>
 </template>
@@ -658,7 +658,7 @@ function newRound(){
   startTurn();
 }
 function startTurn(){
-  if(!G.deck.length&&!G.pile.length)return endRound(null);
+  if(!G.deck.length)return endRound(null);
   T={phase:'draw',must:false,forbid:null,m0:cur().melds.length};sel.clear();pileFrom=null;render();
   if(!cur().human){busy=true;render();if(cur().remote){netSend(true);return}setTimeout(aiTurn,aiPace().think)}else{if(netOn())netSend(true);saveGame();armIdle();if(pendingWarn){toast('Your turn · '+pendingWarn,3200);pendingWarn=null}else toast('Your turn',1300,'turn');const hz=$('handZone');hz.classList.remove('yt');void hz.offsetWidth;hz.classList.add('yt')}
 }
@@ -1053,7 +1053,7 @@ function showRoundEnd(w,rows,dbl,shut){
   const champ=G.players.filter(p=>p.total===top);
   if(over){const key=G.online?'on'+(G.v||0)+'_'+G.round:'cpu'+G.round+'_'+top;if(showRoundEnd.k!==key){showRoundEnd.k=key;statRec('pinak',champ.length>1?'t':champ[0].human?'w':'l',G.online?'online':null)}}
   const title=over?(champ.length>1?'It’s a tie!':champ[0].human?'You win the game!':`${champ[0].name} wins the game`):w?(w.human?'You won the round!':`${w.name} won the round`):'Deck ran out';
-  open(`<h2>${title}</h2><p>${over?`Final score after ${G.round} round${G.round>1?'s':''}.`:`${dbl?`Nobody else laid anything down, so ${w.human?'your':w.name+'’s'} score is doubled, plus 10, and everyone else loses their hand points plus another 10. `:shut?`${w.human?'You':w.name} went out in one turn, so ${w.human?'your':'their'} score is doubled, plus 10. `:''}Round ${G.round} scores. First to ${G.target} wins.`}</p>
+  open(`<h2>${title}</h2><p>${over?`Final score after ${G.round} round${G.round>1?'s':''}.`:`${dbl?`Nobody else laid anything down, so ${w.human?'your':w.name+'’s'} score is doubled, plus 10, and everyone else loses their hand points plus another 10. `:shut?`${w.human?'You':w.name} went out in one turn, so ${w.human?'your':'their'} score is doubled, plus 10. `:!w?'The deck ran out, so everyone scores what they have laid down minus what’s left in their hand. No bonuses. ':''}Round ${G.round} scores. First to ${G.target} wins.`}</p>
   <table><tr><th>Player</th><th>Laid down</th><th>In hand</th><th>Bonus</th><th>Round</th><th>Total</th></tr>
   ${rows.map(x=>`<tr><td>${x.p.name}</td><td>+${x.down}</td><td>−${x.hand}</td><td>${x.bonus||'—'}</td><td>${x.r>0?'+':''}${x.r}</td><td><b>${x.p.total}</b></td></tr>`).join('')}</table>
   <div class="row">${G.online?(over?'<button class="btn" data-nagain>Play again</button><button class="btn alt" data-nleave>Leave</button>':'<button class="btn" data-next>Next round</button>'):over?'<button class="btn" data-new>Play again</button>':'<button class="btn" data-next>Next round</button>'}</div>`);
