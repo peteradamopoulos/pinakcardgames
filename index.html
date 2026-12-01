@@ -879,6 +879,16 @@ function aiLay(p,LV,act){
     for(const c of p.hand){const q=plan(p.hand.filter(x=>x!==c),p.melds);q.rest.push(c);if(c.id!==T.forbid&&(!best||q.score>best.score))best=q}
     if(best)pl=best}
   if(LV==='easy'&&p.hand.length>pl.nm.flat().length+pl.adds.length+1){if(Math.random()<.5)pl.adds=[];if(Math.random()<.35)pl.nm=[]}
+  // Going for the one-turn bonus: with nothing laid yet and not able to go out this turn, a stronger CPU may keep its sequences
+  // in hand, as long as the opponent isn't close to going out and there's still plenty of deck left.
+  if(!p.melds.length&&pl.nm.length&&pl.rest.length>1){
+    const opp=G.players.filter(q=>q!==p),oppMin=Math.min(...opp.map(q=>q.hand.length)),
+      behind=Math.max(...opp.map(q=>q.total))-p.total,farBehind=behind>=Math.max(25,G.target*.2),
+      oppBare=opp.every(q=>!q.melds.length); // closing while they have nothing down: we double +10, they lose hand −10
+    let want=LV==='hard'?.6:LV==='med'?.35:0;
+    if(want){if(oppBare)want+=.25;if(farBehind)want+=.25}
+    const safe=oppMin>=(farBehind?4:5)&&G.deck.length>=8&&pl.rest.length<=(farBehind||oppBare?6:5);
+    if(safe&&Math.random()<Math.min(.95,want)){pl.nm=[];pl.adds=[];aiLay.held=(aiLay.held||0)+1}}
   const laid=[];
   if(pl.nm.length||pl.adds.length)later('lay',350);
   for(const arr of pl.nm){const L=layout(arr);p.melds.push({cards:L?L.map(x=>x.c):arr,lay:L});laid.push(arr)}
