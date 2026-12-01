@@ -619,8 +619,11 @@ function render(){
   {const ba=$('bAlt'),n=sortMode==='group'?groupOptions(p.hand).length:0;ba.hidden=n<2;if(n>1)ba.textContent=`↻ ${gAlt%n+1}/${n}`}
   let gStart=new Set(),gKind={};if(sortMode==='group'){const gs=groupOrder(p.hand);p.hand=gs.flat();gs.slice(1).forEach(g=>gStart.add(g[0].id));gs.forEach(g=>g.forEach(c=>gKind[c.id]=g.kind))}
   else if(SORTS[sortMode])p.hand.sort(SORTS[sortMode]);
+  if(sortMode!=='group'){ // any other order: underline runs of neighbouring cards that already make a valid sequence
+    const h=p.hand;for(let i=0;i<h.length;){let end=-1;for(let j=Math.min(h.length-1,i+12);j>=i+2;j--)if(layout(h.slice(i,j+1))){end=j;break}
+      if(end<0){i++;continue}for(let k=i;k<=end;k++)gKind[h[k].id]='gm';i=end+1}}
   $('bSort').value=sortMode;
-  if(!(drag&&drag.on))$('hand').innerHTML=p.hand.map(c=>cardHTML(c,(sel.has(c.id)?'sel':'')+(T&&T.forbid===c.id?' forbid':'')+(fresh.has(c.id)?' fresh':'')+(gStart.has(c.id)?' grp':'')+(gKind[c.id]?' '+gKind[c.id]:''))).join('');
+  if(!(drag&&drag.on))$('hand').innerHTML=p.hand.map(c=>cardHTML(c,(sel.has(c.id)?'sel':'')+(T&&T.forbid===c.id&&!T.fbHide?' forbid':'')+(fresh.has(c.id)?' fresh':'')+(gStart.has(c.id)?' grp':'')+(gKind[c.id]?' '+gKind[c.id]:''))).join('');
   $('handPts').innerHTML=`(−${pts(p.hand)}) · <b style="color:#fff">${p.total}</b> pts`;
   const n=pileFrom===null?0:G.pile.length-pileFrom,bt=$('bTake');
   bt.hidden=!(mine&&T.phase==='draw'&&n>0);bt.textContent=`Take ${n} card${n>1?'s':''}`;
@@ -667,7 +670,8 @@ function startTurn(){
 function nextTurn(){G.turn=(G.turn+1)%G.players.length;startTurn()}
 function take(p,k){snd('slide');const _t=G.pile.slice(G.pile.length-k);markFresh(p,_t);
   const t=G.pile.splice(G.pile.length-k,k);p.hand.push(...t);if(p.human)(p.took=p.took||[]).push(...t.filter(c=>!isW(c)));
-  T={phase:'play',forbid:k===1?t[0].id:null,must:G.pile.length===0,m0:T?T.m0:p.melds.length};return t;
+  T={phase:'play',forbid:k===1?t[0].id:null,must:G.pile.length===0,m0:T?T.m0:p.melds.length};
+  if(p.human&&k===1){const tt=T;clearTimeout(take.h);take.h=setTimeout(()=>{if(T===tt){tt.fbHide=true;if(!drag&&G)render()}},3000)}return t;
 }
 function draw(p){snd('slide');const c=G.deck.pop();markFresh(p,[c]);p.hand.push(c);T={phase:'play',must:true,forbid:null,m0:T?T.m0:p.melds.length};return c}
 function removeCards(p,ids){p.hand=p.hand.filter(c=>!ids.includes(c.id))}
