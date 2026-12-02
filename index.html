@@ -284,6 +284,11 @@ header{flex-wrap:nowrap!important}header h1{font-size:clamp(17px,5.4vw,22px)!imp
 @keyframes tbp{50%{box-shadow:0 0 0 6px rgba(46,158,91,.15)}}@keyframes tbd{0%,80%,100%{opacity:.25}40%{opacity:1}}
 .stats{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}.stats th,.stats td{padding:6px 4px;text-align:center;border-bottom:1px solid #E1E7EC}.stats tr th:first-child{text-align:left}.stats td small{color:#5b6b78}.stats .sn{color:#9aa7b2}.stats .pc{font-size:17px;color:#153A58}
 .galt{white-space:nowrap;font:inherit;font-size:13px;font-weight:700;color:#fff;background:var(--n7);border:1px solid var(--n5);border-radius:8px;min-height:32px;padding:0 9px;margin-right:6px}.galt[hidden]{display:none}
+/* Pinak deck & pile: bigger cards, title tucked into the corner so the area keeps the same height */
+#pileZone{position:relative}#pileZone .pzh{position:absolute;top:5px;right:8px;margin:0;z-index:2}#pileZone .pzh b{display:none}
+#pileZone .mid{--cw:60px;margin-top:0}body.cs-s #pileZone .mid{--cw:52px}body.cs-l #pileZone .mid{--cw:66px}body.cs-xl #pileZone .mid{--cw:72px}
+body.fold #pileZone .mid{--cw:70px}body.wide #pileZone .mid,body.tab #pileZone .mid{--cw:76px}
+#pileZone .pile{padding-right:40px}#pileZone .tip{margin-right:34px}
 </style>
 </head>
 <body>
