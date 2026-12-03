@@ -1120,7 +1120,7 @@ function showRoundEnd(w,rows,dbl,shut){
   open(`<h2>${title}</h2><p>${over?`Final score after ${G.round} round${G.round>1?'s':''}.`:`${dbl?`Nobody else laid anything down, so ${w.human?'your':w.name+'’s'} score is doubled, plus 10, and everyone else loses their hand points plus another 10. `:shut?`${w.human?'You':w.name} went out in one turn, so ${w.human?'your':'their'} score is doubled, plus 10. `:!w?'The deck ran out, so everyone scores what they have laid down minus what’s left in their hand. No bonuses. ':''}Round ${G.round} scores. First to ${G.target} wins.`}</p>
   <table><tr><th>Player</th><th>Laid down</th><th>In hand</th><th>Bonus</th><th>Round</th><th>Total</th></tr>
   ${rows.map(x=>`<tr><td>${x.p.name}</td><td>+${x.down}</td><td>−${x.hand}</td><td>${x.bonus||'—'}</td><td>${x.r>0?'+':''}${x.r}</td><td><b>${x.p.total}</b></td></tr>`).join('')}</table>
-  <div class="row">${G.online?(over?'<button class="btn" data-nagain>Play again</button><button class="btn alt" data-nleave>Leave</button>':'<button class="btn" data-next>Next round</button>'):over?'<button class="btn" data-new>Play again</button>':'<button class="btn" data-next>Next round</button>'}</div>`);
+  <div class="row">${G.online?(over?'<button class="btn" data-nagain>Play again</button><button class="btn alt" data-nleave>Other games</button>':'<button class="btn" data-next>Next round</button>'):over?'<button class="btn" data-new>Play again</button><button class="btn alt" data-menu>Other games</button>':'<button class="btn" data-next>Next round</button>'}</div>`);
 }
 
 // ---------- Dialogs ----------
