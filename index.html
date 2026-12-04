@@ -279,7 +279,7 @@ header{flex-wrap:nowrap!important}header h1{font-size:clamp(17px,5.4vw,22px)!imp
 .turnbar{display:flex;align-items:center;justify-content:center;gap:10px;border-radius:12px;padding:8px 12px;margin-bottom:8px;font-size:18px;min-height:44px}
 .turnbar.me{background:#2E9E5B;color:#fff;box-shadow:0 0 0 3px rgba(46,158,91,.35);animation:tbp 1.6s ease-in-out infinite}
 .turnbar.me span{font-size:15px;opacity:.95}
-.turnbar.them{background:#24384A;color:#D6E2EC;border:1px dashed #5A89AD}
+.turnbar.done{background:#1E3142;color:#9FB6C8;border:1px solid #2F4A60}.turnbar.them{background:#24384A;color:#D6E2EC;border:1px dashed #5A89AD}
 .turnbar .dots{display:inline-flex;gap:4px}.turnbar .dots i{width:7px;height:7px;border-radius:50%;background:#D6E2EC;animation:tbd 1.2s infinite}.turnbar .dots i:nth-child(2){animation-delay:.2s}.turnbar .dots i:nth-child(3){animation-delay:.4s}
 @keyframes tbp{50%{box-shadow:0 0 0 6px rgba(46,158,91,.15)}}@keyframes tbd{0%,80%,100%{opacity:.25}40%{opacity:1}}
 .stats{width:100%;border-collapse:collapse;font-size:14px;margin:6px 0}.stats th,.stats td{padding:6px 4px;text-align:center;border-bottom:1px solid #E1E7EC}.stats tr th:first-child{text-align:left}.stats td small{color:#5b6b78}.stats .sn{color:#9aa7b2}.stats .pc{font-size:17px;color:#153A58}
@@ -325,6 +325,7 @@ body.fold #pileZone .mid{--cw:70px}body.wide #pileZone .mid,body.tab #pileZone .
 <main id="fishMain" hidden>
   <section class="zone opp" id="fOpp"></section>
   <section class="zone" id="fTable"></section>
+  <div class="turnbar" id="fTurnBar" hidden></div>
   <section class="zone" id="fMe"><p class="zh"><span id="fMeHead"></span></p><div class="fhand" id="fHand"></div></section>
   <div class="acts" id="fActs"></div>
   <div class="statw"><div class="status" id="fStatus"></div></div>
@@ -645,7 +646,7 @@ function render(){
   else s='Lay down sequences, then throw a card or tap End turn.';
   if(log.length)sub=(sub?sub+' · ':'')+log.slice(-2).join(' · ');
   $('status').innerHTML=`${s}${sub?`<small>${sub}</small>`:''}`;
-  {const tb=$('turnBar');if(tb){tb.hidden=!!G.done;if(!G.done){const mt=cur().human;tb.className='turnbar '+(mt?'me':'them');
+  {const tb=$('turnBar');if(tb){tb.hidden=false;if(G.done){tb.className='turnbar done';tb.innerHTML='<b>Round over</b>'}else{const mt=cur().human;tb.className='turnbar '+(mt?'me':'them');
     tb.innerHTML=mt?`<b>Your turn</b><span>· ${T&&T.phase==='draw'?'draw a card':'lay down or discard'}</span>`:`<b>${netEsc(cur().name)}’s turn</b><span class="dots"><i></i><i></i><i></i></span>`}}}
   fit();packHand();packRows();
   if(netOn()&&!NET.applying&&!G.done&&G.turn===0)netSend();
@@ -1661,6 +1662,8 @@ function fishRender(){
   const bp=p=>p.caps.reduce((t,c)=>t+brPts(c),0),showBp=S.brScore!=='hide',head=p=>isBr()?`${p.name} · ${showBp?`<b>${bp(p)}</b> pts · `:''}${p.caps.length/2} tricks · ${p.total} hand${p.total===1?'':'s'} won`:`${p.name} · <b>${p.total}</b> pts · ${p.caps.length} taken${p.xeri+p.xeriJ?` · ${p.xeri+p.xeriJ} ${isSc()?'scopa':'xeri'}`:''}`;
   $('fOpp').innerHTML=`<p class="zh"><span>${head(o)}</span><span>${o.hand.length} cards</span></p><div class="backs">${o.hand.map(()=>'<span class="back"></span>').join('')}</div>`;
   $('fOpp').classList.toggle('turn',!fCur().human&&!F.done);
+  {const tb=$('fTurnBar');if(tb){tb.hidden=false;if(F.done){tb.className='turnbar done';tb.innerHTML='<b>Round over</b>'}else{const mt=fCur().human;tb.className='turnbar '+(mt?'me':'them');
+    tb.innerHTML=mt?`<b>Your turn</b><span>· ${F.game==='briscola'?'play a card':F.game==='xeri'?'play a card to take or lay':'take, or lay a card'}</span>`:`<b>${netEsc(fCur().name)}’s turn</b><span class="dots"><i></i><i></i><i></i></span>`}}}
   const dk=`<div class="fdeck"><span class="back" data-n="${F.deck.length}">${F.deck.length}</span></div>`;
   if(isBr()){const tc=F.trumpCard,left=F.deck.length;
     $('fTable').innerHTML=`<p class="zh"><span>Trump (briscola): ${napOn()?`${napIcon(F.trump,'nsi')} <b class="trs">${NAPS[F.trump].n}</b>`:`<b class="trs ${RED.has(F.trump)?'red':''}">${F.trump}</b>`}</span><span>Hand ${F.round} · ${F.target} to win</span></p><button class="tog brtog" id="brTog" aria-pressed="${showBp}">${showBp?'Hide score ▲':'Show score ▼'}</button>${showBp?`<div class="brbar" title="Points this hand"><span class="me" style="width:${bp(me)/1.2}%"></span><span class="op" style="width:${bp(o)/1.2}%"></span><i></i></div><div class="brlab"><span>You <b>${bp(me)}</b></span><span>61 to win</span><span>CPU <b>${bp(o)}</b></span></div>`:''}<div class="frow"><div class="brstock">${left?`<span class="back" data-n="${left}">${left}</span>${left>=1?`<span class="brtrump">${cardHTML(tc)}</span>`:''}`:'<span class="empty">Stock empty</span>'}</div><div class="brtrick">${F.trick.map(t=>`<div class="brt"><small>${t.p.human?'You':'CPU'}</small>${cardHTML(t.c)}</div>`).join('')||'<span class="empty">Play a card here</span>'}</div></div>`}
