@@ -423,7 +423,7 @@ safe-buffer/index.js:
     <li>Each player gets 12 cards. One card is turned face up beside the deck.</li>
     <li><b>Start your turn</b> by drawing one card from the deck, or taking one or more cards from the face-up pile (a card and every card after it). Tap the deck to draw. Double-tap a pile card, or drag it into your hand, to take it.</li>
     <li>Drew from the deck? You must discard one card (it can be the card you drew).</li>
-    <li>Took from the pile? Discarding is optional, unless you emptied the pile. If you took just one card you can't discard that same card.</li>
+    <li>Took from the pile? Discarding is optional, unless you emptied the pile. You can throw back the card you just took if you want to.</li>
     <li><b>Sequences</b> are 3+ cards of the same suit in order, e.g. 3♥ 4♥ 5♥, or 3+ cards of the same number, e.g. 10♠ 10♥ 10♦. A set of the same number can have at most 4 cards, Pinaks included. Pinaks can fill any spot but two Pinaks can't sit side by side.</li>
     <li>Lay sequences down, or add to your own, before you discard. To discard, drag or flick a card toward the discard pile, or select it and tap Discard. To lay down, select 3+ cards and drag them to Your sequences, or tap Lay down. To add to a sequence, drag a card onto it, or select cards and tap the sequence.</li>
     <li>Drag cards in your hand to put them in any order you like. Tap a card to select it.</li>
@@ -628,12 +628,12 @@ function render(){
     const h=p.hand;for(let i=0;i<h.length;){let end=-1;for(let j=Math.min(h.length-1,i+12);j>=i+2;j--)if(layout(h.slice(i,j+1))){end=j;break}
       if(end<0){i++;continue}for(let k=i;k<=end;k++)gKind[h[k].id]='gm';i=end+1}}
   $('bSort').value=sortMode;
-  if(!(drag&&drag.on))$('hand').innerHTML=p.hand.map(c=>cardHTML(c,(sel.has(c.id)?'sel':'')+(T&&T.forbid===c.id&&!T.fbHide?' forbid':'')+(fresh.has(c.id)?' fresh':'')+(gStart.has(c.id)?' grp':'')+(gKind[c.id]?' '+gKind[c.id]:''))).join('');
+  if(!(drag&&drag.on))$('hand').innerHTML=p.hand.map(c=>cardHTML(c,(sel.has(c.id)?'sel':'')+''+(fresh.has(c.id)?' fresh':'')+(gStart.has(c.id)?' grp':'')+(gKind[c.id]?' '+gKind[c.id]:''))).join('');
   $('handPts').innerHTML=`(−${pts(p.hand)}) · <b style="color:#fff">${p.total}</b> pts`;
   const n=pileFrom===null?0:G.pile.length-pileFrom,bt=$('bTake');
   bt.hidden=!(mine&&T.phase==='draw'&&n>0);bt.textContent=`Take ${n} card${n>1?'s':''}`;
   $('bLay').disabled=!(mine&&T.phase==='play'&&sel.size>=3);
-  const one=sel.size===1&&![...sel].includes(T.forbid);
+  const one=sel.size===1;
   $('bDis').disabled=!(mine&&one&&T.phase==='play');
   $('bEnd').disabled=!(mine&&T.phase==='play'&&!T.must);
   $('bClr').disabled=!(mine&&(sel.size||pileFrom!==null));
@@ -643,7 +643,6 @@ function render(){
   else if(T.phase==='draw')s='Your turn: draw a card from the deck or the pile.';
   else if(T.must)s='Lay down any sequences, then throw a card.';
   else s='Lay down sequences, then throw a card or tap End turn.';
-  if(T&&T.forbid!==null&&T.phase==='play'&&cur().human&&cur().hand.some(c=>c.id===T.forbid))sub='You can’t discard the single card you just took.';
   if(log.length)sub=(sub?sub+' · ':'')+log.slice(-2).join(' · ');
   $('status').innerHTML=`${s}${sub?`<small>${sub}</small>`:''}`;
   {const tb=$('turnBar');if(tb){tb.hidden=!!G.done;if(!G.done){const mt=cur().human;tb.className='turnbar '+(mt?'me':'them');
@@ -782,7 +781,6 @@ function discard(){const c=selCards()[0];if(c)discardCard(c)}
 function discardCard(c){
   if(!myTurn())return;
   if(T.phase==='draw')return flash('Draw from the deck or take from the pile before you discard.');
-  if(c.id===T.forbid)return flash('You can’t discard the single card you just took from the pile.');
   snd('flick');removeCards(me(),[c.id]);G.pile.push(c);sel.clear();say(`You discarded ${cname(c)}`);
   if(!me().hand.length)return endRound(me());nextTurn();
 }
@@ -1113,11 +1111,11 @@ function endRound(w){
   showRoundEnd(w,rows,dbl,shut);
 }
 function showRoundEnd(w,rows,dbl,shut){
-  const top=Math.max(...G.players.map(p=>p.total)),over=top>=G.target;if(over&&!G.online)clearSave();
-  const champ=G.players.filter(p=>p.total===top);
-  if(over){const key=G.online?'on'+(G.v||0)+'_'+G.round:'cpu'+G.round+'_'+top;if(showRoundEnd.k!==key){showRoundEnd.k=key;statRec('pinak',champ.length>1?'t':champ[0].human?'w':'l',G.online?'online':null)}}
-  const title=over?(champ.length>1?'It’s a tie!':champ[0].human?'You win the game!':`${champ[0].name} wins the game`):w?(w.human?'You won the round!':`${w.name} won the round`):'Deck ran out';
-  open(`<h2>${title}</h2><p>${over?`Final score after ${G.round} round${G.round>1?'s':''}.`:`${dbl?`Nobody else laid anything down, so ${w.human?'your':w.name+'’s'} score is doubled, plus 10, and everyone else loses their hand points plus another 10. `:shut?`${w.human?'You':w.name} went out in one turn, so ${w.human?'your':'their'} score is doubled, plus 10. `:!w?'The deck ran out, so everyone scores what they have laid down minus what’s left in their hand. No bonuses. ':''}Round ${G.round} scores. First to ${G.target} wins.`}</p>
+  const top=Math.max(...G.players.map(p=>p.total)),champ=G.players.filter(p=>p.total===top),
+    tieBreak=top>=G.target&&champ.length>1,over=top>=G.target&&champ.length===1;if(over&&!G.online)clearSave();
+  if(over){const key=G.online?'on'+(G.v||0)+'_'+G.round:'cpu'+G.round+'_'+top;if(showRoundEnd.k!==key){showRoundEnd.k=key;statRec('pinak',champ[0].human?'w':'l',G.online?'online':null)}}
+  const title=tieBreak?'Tied at the top!':over?(champ[0].human?'You win the game!':`${champ[0].name} wins the game`):w?(w.human?'You won the round!':`${w.name} won the round`):'Deck ran out';
+  open(`<h2>${title}</h2><p>${tieBreak?`${champ.map(p=>p.name).join(' and ')} are level on ${top}, so there’s one more round to decide the winner. `:''}${over?`Final score after ${G.round} round${G.round>1?'s':''}.`:`${dbl?`Nobody else laid anything down, so ${w.human?'your':w.name+'’s'} score is doubled, plus 10, and everyone else loses their hand points plus another 10. `:shut?`${w.human?'You':w.name} went out in one turn, so ${w.human?'your':'their'} score is doubled, plus 10. `:!w?'The deck ran out, so everyone scores what they have laid down minus what’s left in their hand. No bonuses. ':''}Round ${G.round} scores. First to ${G.target} wins.`}</p>
   <table><tr><th>Player</th><th>Laid down</th><th>In hand</th><th>Bonus</th><th>Round</th><th>Total</th></tr>
   ${rows.map(x=>`<tr><td>${x.p.name}</td><td>+${x.down}</td><td>−${x.hand}</td><td>${x.bonus||'—'}</td><td>${x.r>0?'+':''}${x.r}</td><td><b>${x.p.total}</b></td></tr>`).join('')}</table>
   <div class="row">${G.online?(over?'<button class="btn" data-nagain>Play again</button><button class="btn alt" data-nleave>Other games</button>':'<button class="btn" data-next>Next round</button>'):over?'<button class="btn" data-new>Play again</button><button class="btn alt" data-menu>Other games</button>':'<button class="btn" data-next>Next round</button>'}</div>`);
