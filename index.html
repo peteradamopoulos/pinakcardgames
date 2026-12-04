@@ -289,6 +289,8 @@ header{flex-wrap:nowrap!important}header h1{font-size:clamp(17px,5.4vw,22px)!imp
 #pileZone .mid{--cw:60px;margin-top:0}body.cs-s #pileZone .mid{--cw:52px}body.cs-l #pileZone .mid{--cw:66px}body.cs-xl #pileZone .mid{--cw:72px}
 body.fold #pileZone .mid{--cw:70px}body.wide #pileZone .mid,body.tab #pileZone .mid{--cw:76px}
 #pileZone .pile{padding-right:40px}#pileZone .tip{margin-right:34px}
+/* keep the opponent's area the same height even when they have no cards left */
+.backs{min-height:calc(var(--ch)*.55 + 4px)}.opp .backs{min-height:calc(var(--ch)*.9 + 6px)}
 </style>
 </head>
 <body>
