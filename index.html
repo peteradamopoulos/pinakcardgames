@@ -1247,6 +1247,7 @@ $('dlg').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b)return;
   if(b.hasAttribute('data-close')){close();if(CUR==='pinak'?!G:isPk(CUR)?!P:CUR==='ena'?!E:!F)showMenu()}
   if(b.hasAttribute('data-resume')){resumeGame();return}
+  if(b.hasAttribute('data-back')){close();if(isPk(CUR)&&P&&P.between&&!P.done){clearTimeout(pkTimer);pkTimer=setTimeout(()=>{if(P&&P.between&&!P.done&&!$('ov').classList.contains('on')){P.between=false;pkHand()}},1500)}if(CUR==='ena'&&E&&E.over&&!E.done)eShowOver();return}
   if(b.dataset.cat!==undefined){showMenu(b.dataset.cat||undefined);return}
   if(b.dataset.game){const g=b.dataset.game;close();if(NET&&g!=='pinak')netLeave(true);if(isPk(g)){pkSetup(g);return}if(g==='ena'){eSetup();return}if(g==='pinak'){showGame('pinak');if(!G)setup()}else fishSetup(g);return}
   if(b.dataset.fstart){const g=b.dataset.fstart,t=Math.max(1,Math.min(500,+$('fT').value||({xeri:151,diloti:61,scopa:11,briscola:2})[g]));try{localStorage.setItem('pinak_'+g+'T',t)}catch(e){}takeLvl();close();fishNewGame(g,t);if(S.music)musicStart();return}
@@ -2076,10 +2077,11 @@ function showGame(g){
   const pk=isPk(g);$('pinakMain').hidden=g!=='pinak';$('scWrap').hidden=g!=='pinak';$('fishMain').hidden=g==='pinak'||pk;$('fScWrap').hidden=g==='pinak'||pk;$('pokerMain').hidden=!pk;$('enaMain').hidden=g!=='ena';if(g==='ena'){$('fishMain').hidden=true;$('fScWrap').hidden=true;F=null}else if(typeof E!=='undefined'&&E){eLeaveNet(true);E=null;clearTimeout(eTimer)}
   if(g!=='pinak'){G=null;busy=false}if(g==='pinak'||pk)F=null;if(!pk){P=null;pkBusy=false;clearTimeout(pkTimer)}
 }
+function liveGame(){return CUR==='pinak'?!!(G&&!G.done):isPk(CUR)?!!(P&&!P.done):CUR==='ena'?!!(E&&!E.done):!!(F&&!F.done)}
 function showMenu(cat){
-  const sv=loadSave(),cont=sv&&GAMES[sv.cur]?`<button class="gtile cont" data-resume><b>Continue your game</b><span>${saveLabel(sv)}</span></button>`:'';
+  const live=liveGame(),sv=live?null:loadSave(),back=live?`<button class="gtile cont" data-back><b>↩ Back to your game</b><span>${GAMES[CUR].name}${CUR==='ena'&&E&&E.online&&ENET?' · online '+ENET.code:''}</span></button>`:'',cont=back||(sv&&GAMES[sv.cur]?`<button class="gtile cont" data-resume><b>Continue your game</b><span>${saveLabel(sv)}</span></button>`:'');
   if(!cat){open(`<h2>Choose your games</h2><div class="gmenu">${cont}<button class="gtile cat" data-cat="gr">${FLAG.gr}<b>Greek games</b><span>Pinak · Xeri · Diloti · Greek Poker</span></button><button class="gtile cat" data-cat="it">${FLAG.it}<b>Italian games</b><span>Briscola · Scopa</span></button><button class="gtile cat" data-cat="pk">${FLAG.pk}<b>American games</b><span>Texas Hold'em · Ena</span></button></div>`);return}
-  open(`<h2>${FLAG[cat]} ${cat==='gr'?'Greek games':cat==='it'?'Italian games':'American games'}</h2><div class="gmenu">${Object.entries(GAMES).filter(([k,v])=>(v.cat||'gr')===cat).map(([k,v])=>`<button class="gtile" data-game="${k}"><b>${v.name}</b>${v.cat?'':` <i>${v.gr}</i>`}<span>${v.sub}</span></button>`).join('')}</div><div class="row"><button class="btn alt" data-cat="">Back</button></div>`);
+  open(`<h2>${FLAG[cat]} ${cat==='gr'?'Greek games':cat==='it'?'Italian games':'American games'}</h2><div class="gmenu">${back}${Object.entries(GAMES).filter(([k,v])=>(v.cat||'gr')===cat).map(([k,v])=>`<button class="gtile" data-game="${k}"><b>${v.name}</b>${v.cat?'':` <i>${v.gr}</i>`}<span>${v.sub}</span></button>`).join('')}</div><div class="row"><button class="btn alt" data-cat="">Back</button></div>`);
 }
 function takeFlash(p,c,taken){if(p.human)return;const f=$('tflash'),r=$('fTable').getBoundingClientRect();
   f.innerHTML=`<span class="tl">${p.name} took ${taken.length} card${taken.length>1?'s':''} with</span><div class="tc">${cardHTML(c)}<div class="tw">${taken.map(x=>cardHTML(x)).join('')}</div></div>`;
