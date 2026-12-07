@@ -2454,19 +2454,19 @@ function kSetPref(k,v){try{localStorage.setItem('kid_'+k,v)}catch(e){}}
 function kSetup(g){if(K_SOLO.includes(g))return kSetup2(g);
   const mode=kPref('mode','cpu');
   open(`<h2>${K_NAME[g]}</h2><p>${g==='ck'?'Move diagonally, jump over the other player’s pieces to capture them, and reach the far side to make a king.':g==='ttt'?'Get three in a row — across, down or corner to corner.':'Drop your discs into the columns. Get four in a row — across, down or diagonally.'}</p>
-  <div class="field"><label for="kM">Who’s playing?</label><select id="kM"><option value="cpu"${mode==='cpu'?' selected':''}>Me against the computer</option><option value="two"${mode==='two'?' selected':''}>Two players on this phone</option></select></div>
+  <div class="field"><label for="kM">Who’s playing?</label><select id="kM"><option value="cpu"${mode==='cpu'?' selected':''}>Me against the computer</option><option value="two"${mode==='two'?' selected':''}>Two players on this phone</option>${g!=='ck'?`<option value="net"${mode==='net'?' selected':''}>Online with a friend (own phones)</option>`:''}</select></div>
   <div class="field"><label for="kN1">Player 1 name</label><input id="kN1" maxlength="10" value="${netEsc(kPref('n1',''))}" placeholder="Player 1"></div>
   <div class="field" id="kN2w"${mode==='two'?'':' hidden'}><label for="kN2">Player 2 name</label><input id="kN2" maxlength="10" value="${netEsc(kPref('n2',''))}" placeholder="Player 2"></div>
-  <div id="kLv"${mode==='cpu'?'':' hidden'}>${lvlField()}</div>
+  <div id="kLv"${mode==='cpu'||(mode==='net'&&g==='ck')?'':' hidden'}>${lvlField()}</div>
   <div class="row"><button class="btn" data-kstart="${g}">Play</button><button class="btn alt" data-rules="${g}">How to play</button></div>`);
-  $('kM').addEventListener('change',e=>{const two=e.target.value==='two';$('kN2w').hidden=!two;$('kLv').hidden=two})}
+  $('kM').addEventListener('change',e=>{const v=e.target.value;$('kN2w').hidden=v!=='two';$('kLv').hidden=v!=='cpu'})}
 function kNew(g){
   const mode=($('kM')||{}).value||'cpu',n1=(($('kN1')||{}).value||'').trim(),n2=(($('kN2')||{}).value||'').trim();
-  kSetPref('mode',mode);kSetPref('n1',n1);kSetPref('n2',n2);if(mode==='cpu')takeLvl();close();showGame(g);
+  kSetPref('mode',mode);kSetPref('n1',n1);kSetPref('n2',n2);if(mode==='net')return kNetDialog(g,n1);kLeaveNet(true);if(mode==='cpu')takeLvl();close();showGame(g);
   K={g,mode,lvl:S.level||'med',names:mode==='cpu'?[n1||'You','Computer']:[n1||'Player 1',n2||'Player 2'],score:[0,0,0],starter:0,round:0};
   kRound();if(S.music)musicStart();
 }
-function kRound(){clearTimeout(kTimer);K.round++;if(K.g==='ck')ckInit();else K.cells=K.g==='ttt'?Array(9).fill(-1):Array(42).fill(-1);K.turn=K.starter;K.starter=1-K.starter;K.win=null;K.over=false;K.last=-1;K.busy=false;kRender();kNext()}
+function kRound(){if(K.mode==='net'&&KNET&&KNET.role==='guest')return;clearTimeout(kTimer);K.round++;if(K.g==='ck')ckInit();else K.cells=K.g==='ttt'?Array(9).fill(-1):Array(42).fill(-1);K.turn=K.starter;K.starter=1-K.starter;K.win=null;K.over=false;K.last=-1;K.busy=false;kRender();kNext()}
 const kCpu=()=>K.mode==='cpu'&&K.turn===1;
 function kNext(){if(K.over)return;if(kCpu()){K.busy=true;kRender();kTimer=setTimeout(()=>{if(!K||K.over)return;if(K.g==='ck')return ckDo(ckAI());const m=K.g==='ttt'?tttAI():c4AI();kMove(m)},450+Math.random()*450)}else{K.busy=false;kRender()}}
 // ---- rules ----
@@ -2486,10 +2486,59 @@ function kMove(i){
   kRender();
 }
 function kEnd(w){
-  if(K.mode==='cpu')statRec(K.g,w===0?'w':w===1?'l':'t',K.lvl);
+  if(K.mode==='cpu'||K.mode==='net')statRec(K.g,w===0?'w':w===1?'l':'t',K.mode==='net'?'online':K.lvl);
   if(w===0||K.mode==='two'&&w===1)for(let k=0;k<6;k++)later('lay',k*120);
   clearTimeout(kTimer);kTimer=setTimeout(()=>{if(K&&K.over)kRender(true)},900);
 }
+// ---- Kids games online (Tic-Tac-Toe, Four in a Row) ----
+let KNET=null;
+const kBase=c=>'twn-cards/kids/v1/'+c;
+function kNetDialog(g,n1){
+  open(`<h2>${K_NAME[g]} online</h2><p>Play a friend on their own phone. One of you creates the game and shares the code; the other joins with it.</p>
+  <div class="field"><label for="nName">Your name</label><input id="nName" maxlength="10" value="${netEsc(n1||netName())}" placeholder="e.g. Cha Cha"></div>
+  <div class="row"><button class="btn" data-khost="${g}">Create game</button></div>
+  <h3 class="nh">Join a game</h3>
+  <div class="field"><label for="nCode">Game code</label><input id="nCode" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="ABCD" style="text-transform:uppercase;letter-spacing:.2em"></div>
+  <div class="row"><button class="btn" data-kjoin="${g}">Join game</button><button class="btn alt" data-close>Cancel</button></div>`)}
+function kSend(m){if(!KNET)return;const topic=kBase(KNET.code)+(KNET.role==='host'?'/g':'/h'),pl=JSON.stringify({f:KNET.sid,n:++KNET.n,m});KNET.cls.forEach(c=>{if(c.connected)try{c.publish(topic,pl,{qos:1})}catch(e){}})}
+function kStartNet(role,code,g){if(!window.mqtt){toast('Online play couldn’t load. Check your internet.',2500);return false}
+  const name=netSaveName();kLeaveNet(true);const me=KNET={role,code,g,name,id:eId(),sid:netRid(),n:0,seen:new Set(),cls:[],heard:Date.now(),q:0};
+  const inbox=kBase(code)+(role==='host'?'/h':'/g');
+  MQ_BROKERS.forEach((u,i)=>{let c;try{c=mqtt.connect(u,{clientId:'kid_'+me.sid+'_'+i,clean:true,connectTimeout:8000,reconnectPeriod:2500,keepalive:30,protocolVersion:4})}catch(e){return}me.cls.push(c);
+    c.on('connect',()=>{if(KNET!==me)return c.end(true);c.subscribe(inbox,{qos:1},()=>{if(KNET===me&&role==='guest')kSend({t:'join',id:me.id,name:me.name,g})})});
+    c.on('message',(t,p)=>{if(KNET!==me||t!==inbox)return;let e;try{e=JSON.parse(p.toString())}catch(x){return}if(!e||!e.m||e.f===me.sid)return;const k=e.f+':'+e.n;if(me.seen.has(k))return;me.seen.add(k);me.heard=Date.now();
+      try{role==='host'?kHostRecv(e.m):kGuestRecv(e.m)}catch(x){console.error(x)}});c.on('error',()=>{})});
+  me.beat=setInterval(()=>{if(KNET!==me)return;if(role==='guest'){kSend(K&&K.mode==='net'?{t:'ping',id:me.id}:{t:'join',id:me.id,name:me.name,g});const lost=Date.now()-me.heard>20000;if(lost&&!me.lostShown){me.lostShown=true;toast('Lost touch with your friend — trying again…',3000)}else if(!lost)me.lostShown=false}
+    else if(K&&K.mode==='net')kBroadcast()},4000);return true}
+function kLeaveNet(silent){if(!KNET)return;const n=KNET;try{kSend({t:'bye',id:n.id})}catch(e){}KNET=null;clearInterval(n.beat);setTimeout(()=>n.cls.forEach(c=>{try{c.end(true)}catch(e){}}),600);if(!silent){close();showMenu('kids')}}
+function kHost(g){if(!kStartNet('host',netCode(),g))return;
+  open(`<h2>Your game code</h2><p class="ncode">${KNET.code}</p><p>Your friend opens the app, goes to <b>Kids games → ${K_NAME[g]}</b>, picks <b>Online with a friend</b>, types this code and taps <b>Join game</b>.</p><p class="nstat">Waiting for your friend…</p><div class="row"><button class="btn alt" data-kleave>Cancel</button></div>`)}
+function kJoin(g){const code=(($('nCode')||{}).value||'').trim().toUpperCase();if(code.length!==4)return toast('Type the 4-letter code',1500);if(!kStartNet('guest',code,g))return;
+  open(`<h2>Joining ${code}…</h2><p class="nstat" id="kStat">Looking for the game…</p><div class="row"><button class="btn alt" data-kleave>Cancel</button></div>`);
+  setTimeout(()=>{if(KNET&&KNET.code===code&&!(K&&K.mode==='net')){const s=$('kStat');if(s)s.textContent='Still looking… check the code and that your friend’s screen is open.'}},12000)}
+function kPub(){const {busy,...pub}=K;return pub}
+function kBroadcast(){if(KNET&&KNET.role==='host'&&K&&K.mode==='net')kSend({t:'state',K:kPub()})}
+function kHostRecv(m){
+  if(m.t==='join'){if(K&&K.mode==='net'&&K.gid){if(K.oppId===m.id){kBroadcast();toast(`${m.name} is back`,1400)}else kSend({t:'full',id:m.id});return}
+    if(m.g!==KNET.g){kSend({t:'wrong',id:m.id,g:KNET.g});return}
+    close();showGame(KNET.g);K={g:KNET.g,mode:'net',me:0,oppId:m.id,gid:Date.now(),names:[KNET.name,String(m.name||'Friend').slice(0,10)],score:[0,0,0],starter:0,round:0,lvl:'online'};
+    toast(`${K.names[1]} joined!`,1500);kRound();return}
+  if(!K||K.mode!=='net'||m.id!==K.oppId)return;
+  if(m.t==='mv'){if((KNET.lastQ||0)>=m.q){kBroadcast();return}KNET.lastQ=m.q;if(K.turn===1&&!K.over)kMove(m.i);else kBroadcast();return}
+  if(m.t==='again'){if(K.over)kRound();return}
+  if(m.t==='bye'){toast(`${K.names[1]} left the game`,2500)}
+}
+function kGuestRecv(m){
+  if((m.t==='full'||m.t==='wrong')&&m.id===KNET.id){toast(m.t==='full'?'That game already has two players':`That code is for ${K_NAME[m.g]} — open that game to join`,2600);return}
+  if(m.t==='state'){const s=m.K,fresh=!K||K.mode!=='net'||K.gid!==s.gid;if(fresh){close();showGame(s.g)}
+    const prevOver=K&&!fresh&&K.over;K={...s,me:1,busy:false};KNET.pend=null;
+    if(!prevOver&&K.over){const w=K.win?K.turn:-1;statRec(K.g,w===1?'w':w===0?'l':'t','online');if(w===1)for(let k=0;k<6;k++)later('lay',k*120)}
+    if(K.last>=0&&!fresh)snd(K.g==='c4'?'lay':'tick');kRender()}
+}
+function kNetMove(i){if(K.over||K.turn!==K.me)return;if(KNET&&KNET.role==='guest'){if(K.g==='c4'?c4Drop(K.cells,i)<0:K.cells[i]>=0)return;KNET.q++;const msg={t:'mv',id:KNET.id,i,q:KNET.q};kSend(msg);K.busy=true;
+  let n=0;const re=()=>{if(KNET&&K&&K.busy&&n++<5){kSend(msg);setTimeout(re,2500)}};setTimeout(re,2500);return}kMove(i)}
+$('dlg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.khost){kHost(b.dataset.khost);return}if(b.dataset.kjoin){kJoin(b.dataset.kjoin);return}if(b.hasAttribute('data-kleave')){kLeaveNet(false);return}});
 // ---- computer players ----
 function tttAI(){const c=K.cells,me=1,you=0,free=c.map((v,i)=>v<0?i:-1).filter(i=>i>=0),lv=K.lvl;
   const pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -2517,7 +2566,7 @@ function c4AI(){const c=K.cells.slice(),me=1,lv=K.lvl,cols=[3,2,4,1,5,0,6].filte
   return bm[Math.floor(Math.random()*bm.length)]}
 // ---- screen ----
 function kRender(showEnd){
-  if(!K)return;if(K_SOLO.includes(K.g))return kRender2();const nm=K.names,g=K.g,sym=g==='ttt'?['✕','◯']:['',''];
+  if(!K)return;if(K.mode==='net')kBroadcast();if(K_SOLO.includes(K.g))return kRender2();const nm=K.names,g=K.g,sym=g==='ttt'?['✕','◯']:['',''];
   $('kScore').innerHTML=`<div class="kpl k0${K.turn===0&&!K.over?' on':''}"><i class="kchip ${g} p0">${sym[0]}</i><b>${netEsc(nm[0])}</b><span>${K.score[0]}</span></div>
     <div class="kdraw"><small>Draws</small><b>${K.score[2]}</b></div>
     <div class="kpl k1${K.turn===1&&!K.over?' on':''}"><span>${K.score[1]}</span><b>${netEsc(nm[1])}</b><i class="kchip ${g} p1">${sym[1]}</i></div>`;
@@ -2527,16 +2576,17 @@ function kRender(showEnd){
   else $('kBoard').innerHTML=`<div class="c4b">${[0,1,2,3,4,5,6].map(q=>`<button class="c4c" data-k="${q}" aria-label="Column ${q+1}">${[0,1,2,3,4,5].map(r=>{const i=r*7+q,v=K.cells[i];return `<span class="c4h">${v>=0?`<i class="disc p${v}${wset.has(i)?' w':''}${i===K.last?' drop':''}" style="--r:${r+1}"></i>`:''}</span>`}).join('')}</button>`).join('')}</div>`;
   const tb=$('kTurnBar'),cur=nm[K.turn];
   if(K.over){const w=K.win?K.turn:-1;tb.className='turnbar '+(w<0?'done':K.mode==='cpu'&&w===1?'them':'me');
-    tb.innerHTML=`<b>${w<0?'It’s a draw!':K.mode==='cpu'?(w===0?'You win! 🎉':'The computer wins'):netEsc(cur)+' wins! 🎉'}</b>`}
+    tb.innerHTML=`<b>${w<0?'It’s a draw!':K.mode==='cpu'?(w===0?'You win! 🎉':'The computer wins'):K.mode==='net'?(w===K.me?'You win! 🎉':netEsc(cur)+' wins'):netEsc(cur)+' wins! 🎉'}</b>`}
   else if(kCpu()){tb.className='turnbar them';tb.innerHTML=`<b>Computer’s turn</b><span class="dots"><i></i><i></i><i></i></span>`}
-  else{tb.className='turnbar me';tb.innerHTML=`<b>${K.mode==='cpu'?'Your turn':netEsc(cur)+'’s turn'}</b><span>· <i class="kchip ${g} p${K.turn} sm">${sym[K.turn]}</i> ${g==='ttt'?'tap a square':'tap a column'}</span>`}
+  else if(K.mode==='net'&&K.turn!==K.me){tb.className='turnbar them';tb.innerHTML=`<b>${netEsc(cur)}’s turn</b><span class="dots"><i></i><i></i><i></i></span>`}
+  else{tb.className='turnbar me';tb.innerHTML=`<b>${K.mode==='cpu'||K.mode==='net'?'Your turn':netEsc(cur)+'’s turn'}</b><span>· <i class="kchip ${g} p${K.turn} sm">${sym[K.turn]}</i> ${g==='ttt'?'tap a square':'tap a column'}</span>`}
   $('kActs').innerHTML=`<div class="pkrow">${K.over?'<button class="btn" data-kagain>Play again</button>':''}<button class="btn alt" data-knew>Change players</button></div>`;
   $('kStatus').innerHTML=`<b>Round ${K.round}</b> · ${netEsc(nm[K.starter===0?1:0])} went first${K.mode==='cpu'?` · ${({easy:'Easy',med:'Medium',hard:'Hard'})[K.lvl]||''}`:''}`;
 }
 document.addEventListener('click',e=>{
   if(!K||!isKid(CUR)||!e.target.closest('#kidsMain'))return;const b=e.target.closest('button');if(!b)return;
-  if(b.dataset.k!=null){if(K.g==='ck')return ckTap(+b.dataset.k);if(K.over||K.busy||kCpu())return;kMove(+b.dataset.k);return}
-  if(b.hasAttribute('data-kagain')){kRound();return}
+  if(b.dataset.k!=null){if(K.g==='ck')return ckTap(+b.dataset.k);if(K.mode==='net'){if(!K.busy)kNetMove(+b.dataset.k);return}if(K.over||K.busy||kCpu())return;kMove(+b.dataset.k);return}
+  if(b.hasAttribute('data-kagain')){if(K.mode==='net'&&KNET&&KNET.role==='guest'){kSend({t:'again',id:KNET.id});toast('Asked your friend for a rematch',1400);return}kRound();return}
   if(b.hasAttribute('data-knew'))kSetup(K.g);
 });
 $('dlg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.kstart){kNew(b.dataset.kstart)}});
@@ -2878,7 +2928,7 @@ const BR_ORDER=[2,4,5,6,7,11,12,13,3,14],brStr=c=>BR_ORDER.indexOf(c.r),brPts=c=
 function setTitle(){const g=GAMES[CUR].name;$('gTitle').innerHTML=`${g.slice(0,-2)}<span>${g.slice(-2)}</span>`;document.title=g}
 function showGame(g){
   const wasIt=itMode();CUR=g;setTitle();document.body.classList.toggle('itback',g==='briscola'||g==='scopa');if(MU.on&&wasIt!==itMode())MU.bar=0;
-  const pk=isPk(g);$('pinakMain').hidden=g!=='pinak';$('scWrap').hidden=g!=='pinak';$('fishMain').hidden=g==='pinak'||pk;$('fScWrap').hidden=g==='pinak'||pk;$('pokerMain').hidden=!pk;$('enaMain').hidden=g!=='ena';$('bingoMain').hidden=g!=='bingo';$('kidsMain').hidden=!isKid(g);if(isKid(g)){$('fishMain').hidden=true;$('fScWrap').hidden=true;F=null}else if(typeof K!=='undefined'&&K){K=null;clearTimeout(kTimer)}if(g==='bingo'){$('fishMain').hidden=true;$('fScWrap').hidden=true;F=null}else if(typeof B!=='undefined'&&B){bLeaveNet(true);B=null;clearTimeout(bTimer);bClaimT.forEach(clearTimeout);try{speechSynthesis.cancel()}catch(e){}}if(g==='ena'){$('fishMain').hidden=true;$('fScWrap').hidden=true;F=null}else if(typeof E!=='undefined'&&E){eLeaveNet(true);E=null;clearTimeout(eTimer)}
+  const pk=isPk(g);$('pinakMain').hidden=g!=='pinak';$('scWrap').hidden=g!=='pinak';$('fishMain').hidden=g==='pinak'||pk;$('fScWrap').hidden=g==='pinak'||pk;$('pokerMain').hidden=!pk;$('enaMain').hidden=g!=='ena';$('bingoMain').hidden=g!=='bingo';$('kidsMain').hidden=!isKid(g);if(!isKid(g)&&typeof KNET!=='undefined'&&KNET)kLeaveNet(true);if(isKid(g)){$('fishMain').hidden=true;$('fScWrap').hidden=true;F=null}else if(typeof K!=='undefined'&&K){K=null;clearTimeout(kTimer)}if(g==='bingo'){$('fishMain').hidden=true;$('fScWrap').hidden=true;F=null}else if(typeof B!=='undefined'&&B){bLeaveNet(true);B=null;clearTimeout(bTimer);bClaimT.forEach(clearTimeout);try{speechSynthesis.cancel()}catch(e){}}if(g==='ena'){$('fishMain').hidden=true;$('fScWrap').hidden=true;F=null}else if(typeof E!=='undefined'&&E){eLeaveNet(true);E=null;clearTimeout(eTimer)}
   if(g!=='pinak'){G=null;busy=false}if(g==='pinak'||pk)F=null;if(!pk){P=null;pkBusy=false;clearTimeout(pkTimer)}
 }
 function liveGame(){return CUR==='pinak'?!!(G&&!G.done):isPk(CUR)?!!(P&&!P.done):CUR==='ena'?!!(E&&!E.done):CUR==='bingo'?!!(B&&!B.done):isKid(CUR)?!!K:!!(F&&!F.done)}
