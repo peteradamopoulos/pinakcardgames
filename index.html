@@ -1806,7 +1806,7 @@ function pkHand(){
   const alive=pkAlive();
   if(P.players[0].out||alive.length===1)return pkGameOver();
   P.hand++;if(P.hand>1&&(P.hand-1)%10===0){P.sb*=2;P.bb=P.sb*2;pkSay(P.kind==='gp'?`Ante is up: ${P.sb}`:`Blinds are up: ${P.sb}/${P.bb}`)}
-  const gp=P.kind==='gp';pkMode();P.ff=false;P.cf=false;
+  const gp=P.kind==='gp';pkMode();P.ff=false;P.cf=null;
   P.deck=gp?newDeck().filter(c=>c.r>=PKX.low):newDeck();P.muck=[];P.board=[];P.street='pre';P.winners=null;P.result='';
   P.players.forEach(p=>Object.assign(p,{hole:[],bet:0,contrib:0,folded:p.out,allin:false,show:false,last:'',best:null,drew:null}));
   P.dealer=pkNext(P.dealer);
@@ -1838,7 +1838,10 @@ function pkGo(){
   if(roundDone)return pkTimer=setTimeout(pkStreet,pkD(650));
   const p=P.players[P.turn];
   if(!p.human){pkBusy=true;pkRender();pkTimer=setTimeout(()=>pkAI(P.turn),pkD(aiPace().think));}
-  else if(P.cf&&P.street!=='draw'){P.cf=false;pkBusy=false;const tc=P.curBet-p.bet;pkTimer=setTimeout(()=>pkAct(0,tc>0?'fold':'check'),350)}
+  else if(P.cf&&P.street!=='draw'){const tc=P.curBet-p.bet,m=P.cf;let a=null;
+    if(m==='cf')a=tc>0?'fold':'check';else if(m==='call')a=tc<=0?'check':P.curBet<=P.cfTo?'call':null;else if(m==='any')a=tc>0?'call':'check';
+    if(m!=='any')P.cf=null;pkBusy=false;
+    if(a)pkTimer=setTimeout(()=>pkAct(0,a),350);else{toast('The bet went up — your choice',1800);pkRender()}}
   else{pkBusy=false;pkRender()}
 }
 function pkStreet(){
@@ -1971,7 +1974,9 @@ function pkRender(){
       <button class="chip" data-to="${half}">½ pot</button><button class="chip" data-to="${full}">Pot</button><button class="chip" data-to="${stack}">All in</button></div>`:''}`}
   else if(!P.done&&!P.between&&!me.out&&!(myDraw)){const outHand=me.folded||me.allin;
     a.innerHTML=outHand?(P.ff?'<div class="pkrow"><span class="pkff">Skipping to the end of the hand…</span></div>':'<div class="pkrow"><button class="btn" data-pk="ff">Skip to end of hand ⏭</button></div>')
-      :`<div class="pkrow"><button class="btn ${P.cf?'':'alt '}pkcf" data-pk="cf" aria-pressed="${!!P.cf}">${P.cf?'✓ ':''}Check/Fold</button></div><div class="pkrow"><small class="pkff">${P.cf?'You’ll check if you can, or fold if someone bets':'Tap to check or fold automatically when it’s your turn'}</small></div>`}
+      :(()=>{const tc=Math.min(P.curBet-me.bet,me.chips),opt=[['cf','Check/Fold'],['call',tc>0?'Call '+tc:'Check'],['any','Call any']],
+        tip={cf:'You’ll check if you can, or fold if someone bets',call:tc>0?`You’ll call ${tc} — if someone raises more, you’ll choose again`:'You’ll check — if someone bets, you’ll choose again',any:'You’ll call any bet (or check) for the rest of this hand'}[P.cf]||'Choose what to do when it’s your turn';
+        return `<div class="pkrow">${opt.map(([k,l])=>`<button class="btn ${P.cf===k?'':'alt '}pkcf" data-pk="pre" data-pre="${k}" aria-pressed="${P.cf===k}">${P.cf===k?'✓ ':''}${l}</button>`).join('')}</div><div class="pkrow"><small class="pkff">${tip}</small></div>`})()}
   else a.innerHTML='';
   $('pkStatus').innerHTML=P.log.slice(-3).map((m,k,arr)=>k===arr.length-1?`<b>${netEsc(m)}</b>`:`<small>${netEsc(m)}</small>`).join('<br>');
 }
@@ -1984,7 +1989,7 @@ document.addEventListener('click',e=>{
   if(b.id==='pkNextB'){clearTimeout(pkTimer);P.between=false;pkHand();return}
   if(b.dataset.to){const sl=$('pkSl');if(sl){sl.value=b.dataset.to;$('pkAmt').textContent=b.dataset.to}return}
   const t=b.dataset.pk;
-  if(t==='cf'){P.cf=!P.cf;snd('tick');pkRender();return}
+  if(t==='pre'){const k=b.dataset.pre;P.cf=P.cf===k?null:k;if(k==='call')P.cfTo=P.curBet;snd('tick');pkRender();return}
   if(t==='ff'){P.ff=true;snd('tick');pkRender();if(pkBusy||P.street==='draw'){clearTimeout(pkTimer);if(P.street==='draw')pkDrawNext();else pkGo()}return}
   if(!t||P.turn!==0||pkBusy||P.between||P.done)return;
   if(t==='swap'){if(P.street!=='draw')return;const me=P.players[0];pkSwap(0,me.hole.filter(c=>P.dsel&&P.dsel.has(c.id)));return}
