@@ -236,6 +236,7 @@ body.fold #opps,body.wide #opps{--ocw:clamp(56px,8.4vw,72px)}
 #pkMe.win{box-shadow:inset 0 0 0 2px #F2C14E}
 #pkActs{flex-direction:column;align-items:stretch;gap:8px;min-height:100px}.pkrow{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
 .pkff{color:var(--lb3);font-size:13px}.pkcf[aria-pressed=true]{background:#F2C14E!important;color:#222!important}
+.pkpre{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pkpre .btn{margin:0}
 .pkr input{flex:1 1 140px;accent-color:#F2C14E}.pkrow .chip{border:0;color:#fff;cursor:pointer;font:inherit;font-size:14px}
 #enaMain{--ew:clamp(44px,12vw,62px)}body.fold #enaMain{--ew:clamp(52px,8vw,68px)}
 #eOpps{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:6px;padding:6px}
@@ -1840,7 +1841,7 @@ function pkGo(){
   const p=P.players[P.turn];
   if(!p.human){pkBusy=true;pkRender();pkTimer=setTimeout(()=>pkAI(P.turn),pkD(aiPace().think));}
   else if(P.cf&&P.street!=='draw'){const tc=P.curBet-p.bet,m=P.cf;let a=null;
-    if(m==='cf')a=tc>0?'fold':'check';else if(m==='call')a=tc<=0?'check':P.curBet<=P.cfTo?'call':null;else if(m==='any')a=tc>0?'call':'check';
+    if(m==='cf')a=tc>0?'fold':'check';else if(m==='cc')a=tc>0?'call':'check';else if(m==='call')a=tc<=0?'check':P.curBet<=P.cfTo?'call':null;else if(m==='any')a=tc>0?'call':'check';
     if(m!=='any')P.cf=null;pkBusy=false;
     if(a)pkTimer=setTimeout(()=>pkAct(0,a),350);else{toast('The bet went up — your choice',1800);pkRender()}}
   else{pkBusy=false;pkRender()}
@@ -1975,9 +1976,9 @@ function pkRender(){
       <button class="chip" data-to="${half}">½ pot</button><button class="chip" data-to="${full}">Pot</button><button class="chip" data-to="${stack}">All in</button></div>`:''}`}
   else if(!P.done&&!P.between&&!me.out&&!(myDraw)){const outHand=me.folded||me.allin;
     a.innerHTML=outHand?(P.ff?'<div class="pkrow"><span class="pkff">Skipping to the end of the hand…</span></div>':'<div class="pkrow"><button class="btn" data-pk="ff">Skip to end of hand ⏭</button></div>')
-      :(()=>{const tc=Math.min(P.curBet-me.bet,me.chips),opt=[['cf','Check/Fold'],['call',tc>0?'Call '+tc:'Check'],['any','Call any']],
-        tip={cf:'You’ll check if you can, or fold if someone bets',call:tc>0?`You’ll call ${tc} — if someone raises more, you’ll choose again`:'You’ll check — if someone bets, you’ll choose again',any:'You’ll call any bet (or check) for the rest of this hand'}[P.cf]||'Choose what to do when it’s your turn';
-        return `<div class="pkrow">${opt.map(([k,l])=>`<button class="btn ${P.cf===k?'':'alt '}pkcf" data-pk="pre" data-pre="${k}" aria-pressed="${P.cf===k}">${P.cf===k?'✓ ':''}${l}</button>`).join('')}</div><div class="pkrow"><small class="pkff">${tip}</small></div>`})()}
+      :(()=>{const tc=Math.min(P.curBet-me.bet,me.chips),opt=[['cf','Check/Fold'],['cc','Check/Call'],['call',tc>0?'Call '+tc:'Check'],['any','Call any']],
+        tip={cf:'You’ll check if you can, or fold if someone bets',cc:'You’ll check if you can, or call whatever someone bets',call:tc>0?`You’ll call ${tc} — if someone raises more, you’ll choose again`:'You’ll check — if someone bets, you’ll choose again',any:'You’ll call any bet (or check) for the rest of this hand'}[P.cf]||'Choose what to do when it’s your turn';
+        return `<div class="pkrow pkpre">${opt.map(([k,l])=>`<button class="btn ${P.cf===k?'':'alt '}pkcf" data-pk="pre" data-pre="${k}" aria-pressed="${P.cf===k}">${P.cf===k?'✓ ':''}${l}</button>`).join('')}</div><div class="pkrow"><small class="pkff">${tip}</small></div>`})()}
   else a.innerHTML='';
   $('pkStatus').innerHTML=P.log.slice(-3).map((m,k,arr)=>k===arr.length-1?`<b>${netEsc(m)}</b>`:`<small>${netEsc(m)}</small>`).join('<br>');
 }
