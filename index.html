@@ -710,7 +710,7 @@ safe-buffer/index.js:
   <ul>
     <li>Each player has 12 pieces on the dark squares. Red starts at the bottom, black at the top.</li>
     <li>Tap one of your pieces, then tap the green dot to move. Ordinary pieces move one square diagonally <b>forward</b>.</li>
-    <li><b>Jump</b> over an opponent's piece into the empty square behind it to capture it. If you can keep jumping, you must keep going. Jumps are compulsory — if you can jump, you have to.</li>
+    <li><b>Jump</b> over an opponent's piece into the empty square behind it to capture it. If you can keep jumping, you keep going. Jumping is optional — you can make a normal move instead.</li>
     <li>Reach the far side and your piece becomes a <b>king ♛</b>, which can move and jump backwards too.</li>
     <li>You win when the other player has no pieces left or can't move.</li>
     <li>Play the computer (Easy, Medium or Hard) or pass the phone between two players.</li>
@@ -2695,7 +2695,7 @@ function ckMoves(b,p){const caps=[],steps=[],sg=p===0?1:-1;
     if(!more&&taken.length)caps.push({path,caps:taken})};
   for(let i=0;i<64;i++){const v=b[i];if(!v||!ckSide(v,p))continue;jump(i,v,[i],[]);
     const r=i>>3,c=i&7;for(const[dr,dc]of dirs(v)){const r1=r+dr,c1=c+dc;if(r1<0||r1>7||c1<0||c1>7)continue;const t=r1*8+c1;if(!b[t])steps.push({path:[i,t],caps:[]})}}
-  return caps.length?caps:steps}
+  return caps.concat(steps)}
 function ckApply(b,m,p){const nb=b.slice(),f=m.path[0],t=m.path[m.path.length-1];let v=nb[f];nb[f]=0;m.caps.forEach(x=>nb[x]=0);
   if(Math.abs(v)===1&&(p===0?t>>3===0:t>>3===7))v*=2;nb[t]=v;return nb}
 function ckEval(b){let s=0;for(let i=0;i<64;i++){const v=b[i];if(!v)continue;const r=i>>3,c=i&7,k=Math.abs(v)===2;
@@ -2711,7 +2711,7 @@ function ckDo(m){const p=K.turn;K.cells=ckApply(K.cells,m,p);K.lastMove=m.path;K
   else if(K.quiet>=80){K.over=true;K.score[2]++;kEnd(-1)}
   else{K.turn=opp;kNext()}kRender()}
 function ckTap(i){if(K.over||K.busy||kCpu())return;const p=K.turn,ms=ckMoves(K.cells,p),v=K.cells[i];
-  if(v&&ckSide(v,p)&&(!K.part||K.part.length===1)){if(!ms.some(m=>m.path[0]===i)){toast(ms[0]&&ms[0].caps.length?'You must jump — another piece can capture':'That piece can’t move',1500);return}K.sel=i;K.part=[i];snd('tick');kRender();return}
+  if(v&&ckSide(v,p)&&(!K.part||K.part.length===1)){if(!ms.some(m=>m.path[0]===i)){toast('That piece can’t move',1500);return}K.sel=i;K.part=[i];snd('tick');kRender();return}
   if(!K.part)return;const cand=ms.filter(m=>K.part.every((x,k)=>m.path[k]===x)&&m.path[K.part.length]===i);
   if(!cand.length){K.sel=null;K.part=null;kRender();return}
   const np=[...K.part,i],done=cand.find(m=>m.path.length===np.length);
@@ -2726,9 +2726,9 @@ function ckRender(){const p=K.turn,ms=K.over?[]:ckMoves(K.cells,p),mine=!K.over&
   const tb=$('kTurnBar'),nm=K.names;
   if(K.over){const w=K.win?K.turn:-1;tb.className='turnbar '+(w<0?'done':K.mode==='cpu'&&w===1?'them':'me');tb.innerHTML=`<b>${w<0?'It’s a draw!':K.mode==='cpu'?(w===0?'You win! 🎉':'The computer wins'):netEsc(nm[w])+' wins! 🎉'}</b>`}
   else if(kCpu()){tb.className='turnbar them';tb.innerHTML=`<b>Computer’s turn</b><span class="dots"><i></i><i></i><i></i></span>`}
-  else{const must=ms[0]&&ms[0].caps.length;tb.className='turnbar me';tb.innerHTML=`<b>${K.mode==='cpu'?'Your turn':netEsc(nm[p])+'’s turn'}</b><span>· <i class="kchip ck p${p} sm"></i> ${must?'you must jump!':K.part?'tap where to move':'tap a piece'}</span>`}
+  else{const must=ms.some(m=>m.caps.length);tb.className='turnbar me';tb.innerHTML=`<b>${K.mode==='cpu'?'Your turn':netEsc(nm[p])+'’s turn'}</b><span>· <i class="kchip ck p${p} sm"></i> ${K.part?'tap where to move':must?'you can jump!':'tap a piece'}</span>`}
   const cnt=q=>K.cells.filter(v=>v&&ckSide(v,q)).length;
-  $('kStatus').innerHTML=`<b>Round ${K.round}</b> · pieces left: ${netEsc(nm[0])} ${cnt(0)}, ${netEsc(nm[1])} ${cnt(1)} · jumps are compulsory`;
+  $('kStatus').innerHTML=`<b>Round ${K.round}</b> · pieces left: ${netEsc(nm[0])} ${cnt(0)}, ${netEsc(nm[1])} ${cnt(1)} · jumps are optional`;
 }
 // ---------- Who Is It? (guess the character) ----------
 const WH_NAMES=['Alex','Bella','Charlie','Daisy','Eli','Freya','George','Hana','Isaac','Jade','Kai','Luna','Max','Nina','Oscar','Pia','Quinn','Rosa','Sam','Tess','Uma','Vic','Will','Zoe'];
