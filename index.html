@@ -321,11 +321,11 @@ body.fold #opps,body.wide #opps{--ocw:clamp(56px,8.4vw,72px)}
 .wgrid{display:grid;gap:6px;width:min(78vw,330px)}.wrow{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}.wrow.shake{animation:wsh .45s}
 @keyframes wsh{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
 .wt{aspect-ratio:1;display:grid;place-items:center;border:2px solid rgba(255,255,255,.22);border-radius:6px;font-size:min(8vw,32px);font-weight:900;color:#fff}
-.wt.f{border-color:rgba(255,255,255,.6);animation:kpop .12s}.wt.hint{color:rgba(255,255,255,.45);border-style:dashed}
+.wt.f{border-color:rgba(255,255,255,.6);animation:kpop .12s}.wt.lock{background:rgba(58,154,74,.55);border-color:#3A9A4A;animation:none}.wt.hint{color:rgba(255,255,255,.45);border-style:dashed}
 .wt.g{background:#3A9A4A;border-color:#3A9A4A}.wt.y{background:#C9A227;border-color:#C9A227}.wt.x{background:#3A4652;border-color:#3A4652}
 .wt.flip{animation:wfl .5s ease both;animation-delay:var(--d)}@keyframes wfl{0%{transform:rotateX(90deg)}100%{transform:rotateX(0)}}
 .wkb{display:grid;gap:6px;width:100%}.wkb>div{display:flex;gap:4px;justify-content:center}
-.wk{flex:1;max-width:42px;height:52px;border:0;border-radius:6px;background:#5B6B7A;color:#fff;font:inherit;font-weight:800;font-size:16px;padding:0;cursor:pointer}.wk.wide{max-width:66px;flex:1.5;font-size:13px}
+.wk{flex:1;max-width:42px;height:52px;border:0;border-radius:6px;background:#5B6B7A;color:#fff;font:inherit;font-weight:800;font-size:16px;padding:0;cursor:pointer}.wk.wide{max-width:66px;flex:1.5;font-size:13px}.wk[data-wk=ENTER]{max-width:96px;flex:2.4;font-size:15px;background:#2E9E5B}.wk[data-wk='⌫']{font-size:20px}
 .wk.g{background:#3A9A4A}.wk.y{background:#C9A227}.wk.x{background:#2A333C;color:#8A99A6}.wk:disabled{cursor:default}
 #kActs:has(.wkb),#kActs:has(.hkb){flex-direction:column;align-items:stretch;gap:8px}
 .balloons{display:flex;justify-content:center;gap:4px;height:92px;align-items:flex-start}
@@ -2635,15 +2635,18 @@ function kStart2(g,opt={}){close();showGame(g);clearTimeout(kTimer);
 // ---------- Word Guess ----------
 function wScore(g,a){const r=Array(5).fill('x'),left={};for(let i=0;i<5;i++){if(g[i]===a[i])r[i]='g';else left[a[i]]=(left[a[i]]||0)+1}
   for(let i=0;i<5;i++)if(r[i]!=='g'&&left[g[i]]){r[i]='y';left[g[i]]--}return r}
+function wLocked(){const L={};K.rows.forEach(r=>wScore(r,K.ans).forEach((v,i)=>{if(v==='g')L[i]=K.ans[i]}));K.hints.forEach(i=>L[i]=K.ans[i]);return L}
+function wFree(){const L=wLocked();return [0,1,2,3,4].filter(i=>!(i in L))}
+function wWord(){const L=wLocked();let k=0,w='';for(let i=0;i<5;i++)w+=(i in L)?L[i]:(K.cur[k++]||' ');return w}
 function wKey(k){if(!K||K.g!=='word'||K.over)return;
   if(k==='⌫'||k==='Backspace'){K.cur=K.cur.slice(0,-1);return kRender2()}
-  if(k==='Enter'||k==='ENTER'){if(K.cur.length<5){wShake('Not enough letters');return}
-    if(!W_OK.has(K.cur)){wShake('Not in the word list');return}
-    K.rows.push(K.cur);K.cur='';K.flip=K.rows.length-1;snd('flick');
+  if(k==='Enter'||k==='ENTER'){if(K.cur.length<wFree().length){wShake('Not enough letters');return}
+    const word=wWord();if(!W_OK.has(word)){wShake('Not in the word list');return}
+    K.rows.push(word);K.cur='';K.flip=K.rows.length-1;snd('flick');
     if(K.rows[K.rows.length-1]===K.ans){K.over=true;K.win=true;wStat(true);for(let i=0;i<6;i++)later('lay',600+i*110)}
     else if(K.rows.length===6){K.over=true;K.win=false;wStat(false)}
     return kRender2()}
-  if(/^[a-z]$/i.test(k)&&K.cur.length<5){K.cur+=k.toLowerCase();snd('tick');kRender2()}}
+  if(/^[a-z]$/i.test(k)&&K.cur.length<wFree().length){K.cur+=k.toLowerCase();snd('tick');kRender2()}}
 function wShake(m){toast(m,1300);K.shake=true;kRender2();setTimeout(()=>{if(K&&K.g==='word'){K.shake=false;const r=document.querySelector('.wrow.shake');r&&r.classList.remove('shake')}},500)}
 function wStat(win){let st={p:0,w:0,s:0,b:0,d:[0,0,0,0,0,0]};try{st=Object.assign(st,JSON.parse(localStorage.getItem('word_st')||'{}'))}catch(e){}
   st.p++;if(win){st.w++;st.s++;st.b=Math.max(st.b,st.s);st.d[K.rows.length-1]++}else st.s=0;try{localStorage.setItem('word_st',JSON.stringify(st))}catch(e){}K.st=st;statRec('word',win?'w':'l','med')}
@@ -2655,15 +2658,15 @@ function wRender(){
   let st={p:0,w:0,s:0,b:0};try{st=Object.assign(st,JSON.parse(localStorage.getItem('word_st')||'{}'))}catch(e){}
   $('kScore').innerHTML=`<div class="kstats"><span><b>${st.p}</b>played</span><span><b>${st.p?Math.round(st.w/st.p*100):0}%</b>wins</span><span><b>${st.s}</b>streak</span><span><b>${st.b}</b>best streak</span></div>`;
   const keys={};K.rows.forEach(r=>wScore(r,K.ans).forEach((v,i)=>{const c=r[i],o=keys[c];if(v==='g'||(v==='y'&&o!=='g')||!o)keys[c]=v}));
-  let h='<div class="wgrid">';for(let r=0;r<6;r++){const done=r<K.rows.length,word=done?K.rows[r]:r===K.rows.length?K.cur:'',sc=done?wScore(word,K.ans):null;
-    h+=`<div class="wrow${r===K.rows.length&&K.shake?' shake':''}">`;for(let i=0;i<5;i++){const ch=word[i]||'',hint=!done&&r===K.rows.length&&!ch&&K.hints.includes(i);
-      h+=`<span class="wt${ch?' f':''}${sc?' '+sc[i]:''}${sc&&K.flip===r?' flip':''}${hint?' hint':''}" style="--d:${i*.12}s">${(ch||(hint?K.ans[i]:'')).toUpperCase()}</span>`}h+='</div>'}
+  const LK=K.over?{}:wLocked();let h='<div class="wgrid">';for(let r=0;r<6;r++){const done=r<K.rows.length,cur=!done&&r===K.rows.length&&!K.over,word=done?K.rows[r]:cur?wWord():'',sc=done?wScore(word,K.ans):null;
+    h+=`<div class="wrow${cur&&K.shake?' shake':''}">`;for(let i=0;i<5;i++){const lock=cur&&(i in LK),ch=(word[i]||'').trim();
+      h+=`<span class="wt${ch?' f':''}${sc?' '+sc[i]:''}${sc&&K.flip===r?' flip':''}${lock?' lock':''}" style="--d:${i*.12}s">${ch.toUpperCase()}</span>`}h+='</div>'}
   $('kBoard').innerHTML=h+'</div>';K.flip=-1;
   const tb=$('kTurnBar');
   if(K.over){tb.className='turnbar '+(K.win?'me':'done');tb.innerHTML=K.win?`<b>${['Genius!','Magnificent!','Impressive!','Splendid!','Great!','Phew!'][K.rows.length-1]} 🎉</b><span>· got it in ${K.rows.length}</span>`:`<b>The word was ${K.ans.toUpperCase()}</b>`}
   else{tb.className='turnbar me';tb.innerHTML=`<b>Guess the 5-letter word</b><span>· ${6-K.rows.length} ${6-K.rows.length===1?'try':'tries'} left</span>`}
   const row=(s)=>s.split('').map(c=>{const k=c==='1'?'ENTER':c==='2'?'⌫':c;return `<button class="wk${keys[c]?' '+keys[c]:''}${k.length>1?' wide':''}" data-wk="${k}">${k==='ENTER'?'Enter':k.toUpperCase()}</button>`}).join('');
-  $('kActs').innerHTML=K.over?`<div class="pkrow"><button class="btn" data-k2new>New word</button></div>`:`<div class="wkb"><div>${row('qwertyuiop')}</div><div>${row('asdfghjkl')}</div><div>${row('1zxcvbnm2')}</div></div><div class="pkrow"><button class="btn alt" data-whint>💡 Hint (${2-K.hints.length} left)</button></div>`;
+  $('kActs').innerHTML=K.over?`<div class="pkrow"><button class="btn" data-k2new>New word</button></div>`:`<div class="wkb"><div>${row('qwertyuiop')}</div><div>${row('asdfghjkl')}</div><div>${row('2zxcvbnm1')}</div></div><div class="pkrow"><button class="btn alt" data-whint>💡 Hint (${2-K.hints.length} left)</button></div>`;
   $('kStatus').innerHTML='<b>Green</b> = right letter, right place · <b>Yellow</b> = in the word, wrong place · <b>Grey</b> = not in the word';
 }
 // ---------- Balloon Words (hangman with balloons) ----------
