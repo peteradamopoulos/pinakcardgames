@@ -6,11 +6,11 @@
 <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
-<meta name="apple-mobile-web-app-title" content="Card Games">
+<meta name="apple-mobile-web-app-title" content="Family Games">
 <meta name="application-name" content="Card Games">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#153A58">
-<title>Greek and Italian Cards</title>
+<title>Mediterranean Games + More</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
 <style>
@@ -561,7 +561,49 @@ h1{letter-spacing:.01em}h1 span{color:#FFB703}
 .finvr{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid #E1E7EC}.finvr span:nth-child(2){flex:1;font-weight:700;color:#0F1821}.finvr small{display:block;font-weight:400;color:#5C6B78;font-size:12px}.finvr .btn{min-height:36px;padding:0 14px}
 </style>
 </head>
-<body>
+<body><script>
+(function(){var P='io.github.peteradamopoulos.familygames',L=localStorage,ok=function(){try{L.setItem('fg_ok','1')}catch(e){}};
+try{if(location.protocol==='file:')return;
+ if((document.referrer||'').indexOf('android-app://'+P)===0){ok();return}
+ if(L.getItem('fg_ok')==='1')return;
+ if(L.getItem('fg_lock')!=='1'){var old=['pinakStat','cardStats','pinakName','recentGames','cardgames_save','friends','favGames','pinakSc','pinaqO'];for(var i=0;i<old.length;i++)if(L.getItem(old[i])!=null){ok();return}}
+ L.setItem('fg_lock','1');}catch(e){return}
+document.documentElement.classList.add('fglocked');
+var st=document.createElement('style');st.textContent='html.fglocked,html.fglocked body{overflow:hidden!important}#fgLock{position:fixed;inset:0;z-index:2147483647;background:radial-gradient(ellipse at 30% 10%,#24527a,#0E2740 70%);color:#fff;display:flex;align-items:center;justify-content:center;padding:24px;font:16px/1.5 Inter,system-ui,sans-serif;text-align:center}#fgLock .in{max-width:380px}#fgLock img{width:120px;height:120px;border-radius:28px;box-shadow:0 10px 30px rgba(0,0,0,.5)}#fgLock h1{font-size:28px;margin:18px 0 6px;line-height:1.15}#fgLock h1 span{color:#FFB703}#fgLock p{opacity:.9;margin:0 0 18px}#fgLock a.gp{display:inline-block;background:#2E9E5B;color:#fff;font-weight:800;font-size:18px;padding:14px 26px;border-radius:14px;text-decoration:none}#fgLock .fam{margin-top:28px;font-size:14px;opacity:.85}#fgLock .fam input{font:inherit;font-size:16px;padding:10px;border-radius:10px;border:0;width:150px;text-transform:uppercase;text-align:center;background:#fff!important;color:#14263a!important}#fgLock .fam button{font:inherit;font-size:16px;font-weight:700;padding:10px 14px;border-radius:10px;border:0;margin-left:6px;background:#FFB703;color:#14263a}#fgLock .msg{min-height:22px;color:#FF8A80;margin-top:8px}';
+document.head.appendChild(st);
+function show(){if(document.getElementById('fgLock'))return;var d=document.createElement('div');d.id='fgLock';d.innerHTML='<div class="in"><img src="icon-512.png" alt=""><h1>Mediterranean<br><span>Games + More</span></h1><p>Pinak, Xeri, Briscola, Scopa, poker, Blackjack, Bingo, Chess and kids games. Get the app on Google Play to play.</p><a class="gp" href="https://play.google.com/store/apps/details?id='+P+'">Get it on Google Play</a><div class="fam">Have a family code?<br><input id="fgCode" maxlength="20" autocomplete="off"><button id="fgGo">Unlock</button><div class="msg" id="fgMsg"></div></div></div>';document.body.appendChild(d);
+ document.getElementById('fgGo').onclick=function(){var v=(document.getElementById('fgCode').value||'').trim().toUpperCase();if(!v||!crypto.subtle)return;crypto.subtle.digest('SHA-256',new TextEncoder().encode(v)).then(function(b){var x=Array.prototype.map.call(new Uint8Array(b),function(n){return('0'+n.toString(16)).slice(-2)}).join('');if(x==='b3cd138ae3b2d12ededdcc648d6be4b1c8befb37826198f9f47152ad836ac3ff'){ok();try{L.removeItem('fg_lock')}catch(e){}location.reload()}else document.getElementById('fgMsg').textContent='That code isn’t right'})}}
+if(document.body)show();else document.addEventListener('DOMContentLoaded',show)})();
+</script>
+<div id="splash" aria-hidden="true"><div class="sp-in">
+<img class="sp-ic" src="icon-512.png" alt="">
+<div class="sp-t1">MEDITERRANEAN</div>
+<div class="sp-t2">Games <span>+ More</span></div>
+<div class="sp-by"><i>✦</i> by <b>Starlotte Games</b> <i>✦</i></div>
+</div></div>
+<style>
+#splash{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 30%,#24527a,#0E2740 70%);color:#fff;font-family:Inter,system-ui,sans-serif;text-align:center;animation:spOut .45s ease 2.75s forwards;cursor:pointer}
+#splash .sp-in{padding:24px}
+#splash .sp-ic{width:132px;height:132px;border-radius:30px;box-shadow:0 14px 40px rgba(0,0,0,.5);animation:spPop .7s cubic-bezier(.2,1.5,.4,1) .05s both}
+#splash .sp-t1{margin-top:22px;font-size:17px;font-weight:800;letter-spacing:.32em;color:#FFB703;animation:spUp .55s ease .55s both}
+#splash .sp-t2{font-size:44px;font-weight:900;line-height:1.05;margin-top:4px;animation:spUp .55s ease .75s both}
+#splash .sp-t2 span{color:#FFB703}
+#splash .sp-by{margin-top:26px;font-size:18px;opacity:.95;animation:spFade .6s ease 1.45s both}
+#splash .sp-by b{color:#FFE08A;font-weight:800}
+#splash .sp-by i{font-style:normal;color:#FFB703;display:inline-block;animation:spTw 1.1s ease-in-out 1.5s infinite}
+@keyframes spPop{0%{transform:scale(.3) rotate(-12deg);opacity:0}100%{transform:none;opacity:1}}
+@keyframes spUp{from{transform:translateY(18px);opacity:0}to{transform:none;opacity:1}}
+@keyframes spFade{from{opacity:0;transform:scale(.92)}to{opacity:.95;transform:none}}
+@keyframes spTw{0%,100%{transform:scale(1) rotate(0);opacity:1}50%{transform:scale(1.5) rotate(45deg);opacity:.6}}
+@keyframes spOut{to{opacity:0;visibility:hidden}}
+@media (prefers-reduced-motion:reduce){#splash,#splash *{animation-duration:.01s!important;animation-delay:0s!important}#splash{animation:spOut .3s ease 1.2s forwards}}
+</style>
+<script>
+(function(){var s=document.getElementById('splash');if(!s)return;
+ try{if(sessionStorage.getItem('splashed')){s.remove();return}sessionStorage.setItem('splashed','1')}catch(e){}
+ var gone=function(){if(s.parentNode)s.remove()};s.addEventListener('click',function(){s.style.animation='spOut .25s ease forwards';setTimeout(gone,260)});setTimeout(gone,3300)})();
+</script>
+
 <header>
   <div class="hdl"><button class="btn ico bback" id="bBack" aria-label="Back to home"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><h1 id="gTitle">Card <span>Games</span></h1></div>
   <div class="hb"><button class="btn ico" id="bGames" aria-label="Choose a game"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg></button><button class="btn ico" id="bChat" hidden aria-label="Chat"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg><span id="chatN" class="cbadge" hidden>0</span></button><button class="btn ico" id="bSet" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button><button class="btn" id="bRules">Rules</button><button class="btn" id="bNew">New</button></div>
